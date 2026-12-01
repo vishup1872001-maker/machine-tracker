@@ -36,3 +36,12 @@ body {
     @apply inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800;
   }
 }
+
+/* QR label sheet: A4, 2 × 4 labels per page. */
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body { background: white; }
+  header { display: none; }
+  .labels-sheet { gap: 0; }
+  .label { height: 69mm; break-inside: avoid; }
+}

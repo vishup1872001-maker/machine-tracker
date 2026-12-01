@@ -191,5 +191,30 @@
       "forbidden": "You can't attach files here.",
       "network": "Upload failed — check the Wi-Fi and try again."
     }
+  },
+  "floor": {
+    "title": "Machines on floor",
+    "scan": "Scan QR code",
+    "empty": "No machines in production.",
+    "target": "Target",
+    "next": "Next: {stage}",
+    "scanTitle": "Scan a machine",
+    "scanHelp": "Point the camera at the machine's QR sticker.",
+    "manual": "Or type the serial number",
+    "open": "Open",
+    "notFound": "No machine with serial \"{serial}\".",
+    "cameraError": "Camera not available. Allow camera access, or type the serial number below.",
+    "back": "← All machines",
+    "customer": "Customer",
+    "order": "Order",
+    "model": "Model",
+    "stage": "Stage",
+    "noteOptional": "Note (optional)",
+    "moved": "Moved to {stage}."
+  },
+  "labels": {
+    "title": "QR labels — {orderNo}",
+    "print": "Print",
+    "help": "A4 sheet, 8 labels per page. Stick one on each machine."
   }
 }
