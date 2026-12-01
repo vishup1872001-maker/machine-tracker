@@ -62,5 +62,40 @@
     "unauthenticated": "Please sign in.",
     "not_found": "Not found.",
     "validation": "Please check the highlighted fields."
+  },
+  "customers": {
+    "title": "Customers",
+    "new": "New customer",
+    "edit": "Edit customer",
+    "name": "Name",
+    "company": "Company",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "taxId": "Tax ID (optional)",
+    "notes": "Notes",
+    "orders": "Orders",
+    "archive": "Archive",
+    "unarchive": "Restore",
+    "archived": "Archived",
+    "showArchived": "Show archived",
+    "none": "No customers yet.",
+    "saved": "Saved."
+  },
+  "models": {
+    "title": "Machine models",
+    "new": "New model",
+    "edit": "Edit model",
+    "code": "Code",
+    "name": "Name",
+    "description": "Description",
+    "standardBuildDays": "Standard build days",
+    "standardBuildDaysHelp": "Working time from material start to dispatch; used later to plan when parts are needed.",
+    "active": "Active",
+    "machines": "Machines",
+    "none": "No models yet.",
+    "errors": {
+      "code_taken": "That model code is already used."
+    }
   }
 }
