@@ -80,7 +80,8 @@
     "archived": "Archived",
     "showArchived": "Show archived",
     "none": "No customers yet.",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "noOrders": "No orders for this customer yet."
   },
   "models": {
     "title": "Machine models",
@@ -96,6 +97,47 @@
     "none": "No models yet.",
     "errors": {
       "code_taken": "That model code is already used."
+    }
+  },
+  "orders": {
+    "title": "Orders",
+    "new": "New order",
+    "orderNo": "Order no.",
+    "customer": "Customer",
+    "orderDate": "Order date",
+    "promisedDeliveryDate": "Promised delivery",
+    "orderValue": "Order value",
+    "advanceReceived": "Advance received",
+    "balance": "Balance",
+    "status": "Status",
+    "machines": "Machines",
+    "notes": "Notes",
+    "lines": "Machines to build",
+    "model": "Model",
+    "qty": "Qty",
+    "addLine": "Add another model",
+    "removeLine": "Remove",
+    "pickCustomer": "Choose a customer…",
+    "pickModel": "Choose a model…",
+    "none": "No orders yet.",
+    "allStatuses": "All statuses",
+    "serialNo": "Serial no.",
+    "stage": "Stage",
+    "targetDispatchDate": "Target dispatch",
+    "labels": "Print QR labels",
+    "late": "Late",
+    "noCustomers": "Add a customer first.",
+    "noModels": "Add a machine model first.",
+    "statuses": {
+      "OPEN": "Open",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "errors": {
+      "customer_archived": "That customer is archived.",
+      "customer_not_found": "Customer not found.",
+      "model_inactive": "One of the models is inactive.",
+      "model_not_found": "Model not found."
     }
   }
 }

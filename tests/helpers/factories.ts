@@ -16,3 +16,17 @@ export async function makeUser(role: Role, opts: { username?: string; secret?: s
   });
   return { id: u.id, name: u.name, role: u.role };
 }
+
+export async function seedStages(): Promise<void> {
+  const { DEFAULT_STAGES } = await import("../../prisma/seed");
+  if ((await prisma.stage.count()) > 0) return;
+  await prisma.stage.createMany({ data: DEFAULT_STAGES.map((s, i) => ({ name: s.name, kind: s.kind, sequence: (i + 1) * 10 })) });
+}
+
+export async function makeCustomer(name = "Anil Sharma") {
+  return prisma.customer.create({ data: { name } });
+}
+
+export async function makeModel(code = "M-200", standardBuildDays = 30) {
+  return prisma.machineModel.create({ data: { code, name: `Model ${code}`, standardBuildDays } });
+}
