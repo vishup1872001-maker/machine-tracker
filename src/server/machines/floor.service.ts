@@ -10,7 +10,7 @@ export async function listFloorMachines(actor: SessionUser | null) {
   requireRole(actor, "ADMIN", "STORE", "SHOP_FLOOR");
   const stages = await prisma.stage.findMany({ orderBy: { sequence: "asc" } });
   const rows = await prisma.machine.findMany({
-    where: { dispatchedAt: null },
+    where: { dispatchedAt: null, order: { status: { not: "CANCELLED" } } },
     include: { model: { select: { code: true } }, currentStage: true, order: { select: { orderNo: true, customer: { select: { name: true } } } } },
   });
   return rows

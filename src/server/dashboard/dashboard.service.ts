@@ -18,7 +18,7 @@ export async function getDashboard(actor: SessionUser | null, today: Date): Prom
   const delivered = stages.find((s) => s.kind === "DELIVERED")!;
   const pipeline = stages.filter((s) => s.sequence < delivered.sequence);
 
-  const counts = await prisma.machine.groupBy({ by: ["currentStageId"], _count: { _all: true }, where: { currentStageId: { in: pipeline.map((s) => s.id) } } });
+  const counts = await prisma.machine.groupBy({ by: ["currentStageId"], _count: { _all: true }, where: { currentStageId: { in: pipeline.map((s) => s.id) }, order: { status: { not: "CANCELLED" } } } });
   const countOf = new Map(counts.map((c) => [c.currentStageId, c._count._all]));
   const perStage = pipeline
     .map((s) => ({ stageId: s.id, name: s.name, count: countOf.get(s.id) ?? 0, active: s.active }))
@@ -26,7 +26,7 @@ export async function getDashboard(actor: SessionUser | null, today: Date): Prom
     .map(({ active: _a, ...s }) => s);
 
   const lateRows = await prisma.machine.findMany({
-    where: { dispatchedAt: null, targetDispatchDate: { lt: today } },
+    where: { dispatchedAt: null, targetDispatchDate: { lt: today }, order: { status: { not: "CANCELLED" } } },
     include: { order: { include: { customer: { select: { name: true } } } }, currentStage: { select: { name: true } } },
     orderBy: { targetDispatchDate: "asc" },
     take: 200,
@@ -42,7 +42,7 @@ export async function getDashboard(actor: SessionUser | null, today: Date): Prom
   }));
 
   const [dueThisWeek, openOrders] = await Promise.all([
-    prisma.machine.count({ where: { dispatchedAt: null, targetDispatchDate: { gte: today, lt: new Date(today.getTime() + 7 * DAY_MS) } } }),
+    prisma.machine.count({ where: { dispatchedAt: null, targetDispatchDate: { gte: today, lt: new Date(today.getTime() + 7 * DAY_MS) }, order: { status: { not: "CANCELLED" } } } }),
     prisma.order.count({ where: { status: "OPEN" } }),
   ]);
   return { perStage, late, dueThisWeek, openOrders };

@@ -137,8 +137,15 @@
       "customer_archived": "That customer is archived.",
       "customer_not_found": "Customer not found.",
       "model_inactive": "One of the models is inactive.",
-      "model_not_found": "Model not found."
-    }
+      "model_not_found": "Model not found.",
+      "reason_required": "Give a reason.",
+      "order_cancelled": "This order is cancelled."
+    },
+    "edit": "Edit order",
+    "cancelOrder": "Cancel order",
+    "reopenOrder": "Reopen order",
+    "reason": "Reason",
+    "cancelHelp": "Cancelled orders' machines leave the shop-floor list and dashboard. You can reopen later."
   },
   "stages": {
     "title": "Production stages",
@@ -175,7 +182,8 @@
       "already_moved": "This machine was already moved — showing the latest.",
       "stage_inactive": "That stage is switched off.",
       "same_stage": "The machine is already at that stage.",
-      "forbidden": "Only the owner can do this."
+      "forbidden": "Only the owner can do this.",
+      "order_cancelled": "This order is cancelled — reopen it first."
     }
   },
   "dashboard": {

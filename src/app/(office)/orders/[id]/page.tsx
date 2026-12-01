@@ -10,6 +10,8 @@ import { updateTargetDateAction } from "../actions";
 import { listAttachments } from "@/server/attachments/attachments.service";
 import { AttachmentList } from "@/components/AttachmentList";
 import { PhotoUpload } from "@/components/PhotoUpload";
+import { listCustomers } from "@/server/customers/customers.service";
+import { OrderEditForms } from "./OrderEditFormsServer";
 import { isLate } from "@/server/machines/late";
 import { parseDateOnly, todayInFactory } from "@/server/dates";
 
@@ -42,6 +44,7 @@ export default async function OrderPage(props: PageProps<"/orders/[id]">) {
         <div><dt className="text-xs text-slate-500">{t("balance")}</dt><dd>{formatMoney(balance, settings.currency)}</dd></div>
         {o.notes && <div className="sm:col-span-3"><dt className="text-xs text-slate-500">{t("notes")}</dt><dd className="whitespace-pre-wrap">{o.notes}</dd></div>}
       </dl>
+      <OrderEditForms order={o} customers={await listCustomers(user, {})} />
       <table className="table card">
         <thead><tr><th>{t("serialNo")}</th><th>{t("model")}</th><th>{t("stage")}</th><th>{t("targetDispatchDate")}</th></tr></thead>
         <tbody>

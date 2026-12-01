@@ -31,6 +31,8 @@ export async function moveStage(actor: SessionUser | null, input: MoveInput) {
     await tx.$queryRaw`SELECT id FROM "machines" WHERE id = ${input.machineId} FOR UPDATE`;
     const machine = await tx.machine.findUnique({ where: { id: input.machineId }, include: { currentStage: true } });
     if (!machine) throw new NotFoundError();
+    const parentOrder = await tx.order.findUniqueOrThrow({ where: { id: machine.orderId }, select: { status: true } });
+    if (parentOrder.status === "CANCELLED") throw new ValidationError("order_cancelled", "This order is cancelled");
     if (machine.currentStageId !== input.expectedFromStageId) {
       throw new ConflictError("already_moved", "This machine was already moved");
     }

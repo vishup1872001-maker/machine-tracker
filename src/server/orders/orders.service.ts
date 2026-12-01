@@ -192,3 +192,59 @@ export async function updateMachineTargetDate(actor: SessionUser | null, machine
     return m;
   });
 }
+
+export const OrderEditInput = z
+  .object({
+    customerId: z.string().min(1),
+    orderDate: dateOnly,
+    promisedDeliveryDate: dateOnly,
+    orderValue: money,
+    advanceReceived: money.optional().default("0"),
+    notes: z.string().trim().max(5000).optional().transform((v) => (v ? v : null)),
+  })
+  .refine((o) => o.promisedDeliveryDate >= o.orderDate, { path: ["promisedDeliveryDate"], message: "Promised date is before order date" });
+export type OrderEditInput = z.input<typeof OrderEditInput>;
+
+/** Edit an order's customer, dates, money and notes. Machines whose target date followed the old
+ *  promised date move with it; machines given their own target keep it. */
+export async function updateOrder(actor: SessionUser | null, id: string, input: OrderEditInput) {
+  const admin = requireRole(actor, "ADMIN");
+  const data = OrderEditInput.parse(input);
+  return prisma.$transaction(async (tx) => {
+    const before = await tx.order.findUnique({ where: { id } });
+    if (!before) throw new NotFoundError();
+    if (data.customerId !== before.customerId) {
+      const c = await tx.customer.findUnique({ where: { id: data.customerId } });
+      if (!c) throw new ValidationError("customer_not_found");
+      if (c.archived) throw new ValidationError("customer_archived", "This customer is archived");
+    }
+    const after = await tx.order.update({ where: { id }, data });
+    if (data.promisedDeliveryDate.getTime() !== before.promisedDeliveryDate.getTime()) {
+      await tx.machine.updateMany({
+        where: { orderId: id, targetDispatchDate: before.promisedDeliveryDate, dispatchedAt: null },
+        data: { targetDispatchDate: data.promisedDeliveryDate },
+      });
+    }
+    await audit(tx, { userId: admin.id, action: "update", entity: "order", entityId: id, before, after });
+    return after;
+  });
+}
+
+/** Cancel (or reopen) an order. A reason is required either way and kept in the audit log. */
+export async function setOrderCancelled(actor: SessionUser | null, id: string, cancelled: boolean, reason: string) {
+  const admin = requireRole(actor, "ADMIN");
+  if (!reason.trim()) throw new ValidationError("reason_required", "Give a reason");
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "orders" WHERE id = ${id} FOR UPDATE`;
+    const before = await tx.order.findUnique({ where: { id } });
+    if (!before) throw new NotFoundError();
+    let status: OrderStatus = "CANCELLED";
+    if (!cancelled) {
+      const notDelivered = await tx.machine.count({ where: { orderId: id, deliveredAt: null } });
+      status = notDelivered === 0 ? "COMPLETED" : "OPEN";
+    }
+    const after = await tx.order.update({ where: { id }, data: { status } });
+    await audit(tx, { userId: admin.id, action: "update", entity: "order", entityId: id, before: { status: before.status }, after: { status, reason: reason.trim() } });
+    return after;
+  });
+}

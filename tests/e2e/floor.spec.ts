@@ -139,3 +139,24 @@ test("shop floor does not get the admin stage correction form", async ({ page })
   await expect(page.getByTestId("current-stage")).toBeVisible();
   await expect(page.getByTestId("admin-stage-form")).toHaveCount(0);
 });
+
+test("admin records a later advance, then cancels and reopens the order", async ({ page }) => {
+  const s = state();
+  await login(page, "admin", "admin-password-1");
+  await page.goto(`/orders/${s.orderId}`);
+  await page.getByText("Edit order").click();
+  await page.fill("input[name=advanceReceived]", "2,00,000");
+  await page.getByRole("button", { name: "Save" }).first().click();
+  await expect(page.locator("dl")).toContainText("INR 200,000");
+  await expect(page.locator("dl")).toContainText("INR 550,000");
+  await page.getByText("Edit order").click();
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("Give a reason.");
+  await page.fill("input[name=reason]", "Customer withdrew");
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.locator("h1 + .badge")).toHaveText("Cancelled");
+  await page.getByText("Edit order").click();
+  await page.fill("input[name=reason]", "Customer came back");
+  await page.getByRole("button", { name: "Reopen order" }).click();
+  await expect(page.locator("h1 + .badge")).toHaveText("Open");
+});
