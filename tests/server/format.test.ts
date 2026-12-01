@@ -13,3 +13,14 @@ describe("display formats", () => {
     expect(formatMoney(undefined, "INR")).toBe("");
   });
 });
+
+import { formatTimestamp } from "@/lib/format";
+
+describe("formatTimestamp", () => {
+  it("shows the factory's local date and time, not UTC", () => {
+    // 20:00 UTC on 30 Nov = 01:30 on 1 Dec in India (the nightly backup time)
+    expect(formatTimestamp("2026-11-30T20:00:00Z", "Asia/Kolkata")).toBe("01-Dec-26 01:30");
+    expect(formatTimestamp("2026-11-30T20:00:00Z", "America/New_York")).toBe("30-Nov-26 15:00");
+    expect(formatTimestamp(null, "Asia/Kolkata")).toBe("");
+  });
+});

@@ -5,7 +5,7 @@ import { pageUser } from "@/server/auth/current";
 import { getFloorMachine } from "@/server/machines/floor.service";
 import { listAttachments } from "@/server/attachments/attachments.service";
 import { NotFoundError } from "@/server/errors";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatTimestamp } from "@/lib/format";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { AttachmentList } from "@/components/AttachmentList";
 import { MoveButton } from "./MoveButton";
@@ -42,7 +42,7 @@ export default async function FloorMachinePage(props: PageProps<"/floor/machines
         <ol className="space-y-1 text-sm">
           {m.history.map((h, i) => (
             <li key={i} className="border-l-2 border-blue-200 pl-3">
-              <strong>{h.stageName}</strong> · {formatDate(h.at)} · {h.userName}{h.note && <span className="block text-slate-600">“{h.note}”</span>}
+              <strong>{h.stageName}</strong> · {formatTimestamp(h.at, process.env.FACTORY_TZ ?? "UTC")} · {h.userName}{h.note && <span className="block text-slate-600">“{h.note}”</span>}
             </li>
           ))}
         </ol>

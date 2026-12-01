@@ -36,7 +36,7 @@ export async function runSeed(): Promise<void> {
   }
 
   if ((await prisma.user.count({ where: { role: "ADMIN" } })) === 0) {
-    const username = process.env.SEED_ADMIN_USERNAME;
+    const username = process.env.SEED_ADMIN_USERNAME?.trim().toLowerCase();
     const password = process.env.SEED_ADMIN_PASSWORD;
     if (!username || !password || password.length < 10) {
       throw new Error("Set SEED_ADMIN_USERNAME and SEED_ADMIN_PASSWORD (min 10 chars) to create the first admin");

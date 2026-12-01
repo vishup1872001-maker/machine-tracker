@@ -33,4 +33,15 @@ describe("runSeed", () => {
     const keys = (await prisma.setting.findMany()).map((s) => s.key).sort();
     expect(keys).toEqual(["companyName", "currency"]);
   });
+
+  it("stores the seed admin username lower-cased and trimmed, so it matches the login form", async () => {
+    const before = process.env.SEED_ADMIN_USERNAME;
+    process.env.SEED_ADMIN_USERNAME = "  Owner ";
+    try {
+      await runSeed();
+      expect((await prisma.user.findFirstOrThrow({ where: { role: "ADMIN" } })).username).toBe("owner");
+    } finally {
+      process.env.SEED_ADMIN_USERNAME = before;
+    }
+  });
 });

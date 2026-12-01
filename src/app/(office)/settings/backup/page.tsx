@@ -1,11 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { pageUser } from "@/server/auth/current";
 import { getBackupStatus } from "@/server/backup/status";
-import { formatDate } from "@/lib/format";
+import { formatTimestamp } from "@/lib/format";
 import { SettingsNav } from "../SettingsNav";
 
 const mb = (n?: number) => (n === undefined ? "" : `${(n / 1024 / 1024).toFixed(1)} MB`);
-const when = (iso?: string) => (iso ? `${formatDate(iso)} ${new Date(iso).toLocaleTimeString("en-GB", { timeZone: process.env.FACTORY_TZ, hour: "2-digit", minute: "2-digit" })}` : "—");
+const when = (iso?: string) => (iso ? formatTimestamp(iso, process.env.FACTORY_TZ ?? "UTC") : "—");
 
 export default async function BackupPage() {
   await pageUser("ADMIN");

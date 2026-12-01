@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { formatDate } from "@/lib/format";
+import { formatTimestamp } from "@/lib/format";
 
 type A = { id: string; originalName: string; mimeType: string; at: Date; uploader: { name: string } };
 
@@ -16,7 +16,7 @@ export async function AttachmentList({ items }: { items: A[] }) {
                 <img src={`/api/attachments/${a.id}`} alt={a.originalName} loading="lazy" className="h-24 w-full rounded object-cover" />
               : <div className="flex h-24 items-center justify-center text-2xl">📄</div>}
             <div className="truncate">{a.originalName}</div>
-            <div className="text-slate-500">{formatDate(a.at.toISOString())} · {a.uploader.name}</div>
+            <div className="text-slate-500">{formatTimestamp(a.at, process.env.FACTORY_TZ ?? "UTC")} · {a.uploader.name}</div>
           </a>
         </li>
       ))}
