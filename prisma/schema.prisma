@@ -6,3 +6,199 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum Role {
+  ADMIN
+  STORE
+  SHOP_FLOOR
+  OFFICE
+}
+
+enum OrderStatus {
+  OPEN
+  COMPLETED
+  CANCELLED
+}
+
+enum StageKind {
+  NORMAL
+  DISPATCHED
+  DELIVERED
+}
+
+enum AttachmentOwner {
+  ORDER
+  MACHINE
+  PO
+  BOM_VERSION
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  username     String    @unique
+  passwordHash String    @map("password_hash")
+  role         Role
+  active       Boolean   @default(true)
+  failedLogins Int       @default(0) @map("failed_logins")
+  lockedUntil  DateTime? @map("locked_until")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  sessions    Session[]
+  stageEvents StageEvent[]
+  attachments Attachment[]
+  auditLogs   AuditLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  userId   String?  @map("user_id")
+  action   String
+  entity   String
+  entityId String   @map("entity_id")
+  before   Json?
+  after    Json?
+  at       DateTime @default(now())
+  user     User?    @relation(fields: [userId], references: [id])
+
+  @@index([entity, entityId])
+  @@map("audit_log")
+}
+
+model Customer {
+  id       String  @id @default(cuid())
+  name     String
+  company  String?
+  phone    String?
+  email    String?
+  address  String?
+  taxId    String? @map("tax_id")
+  notes    String?
+  archived Boolean @default(false)
+  orders   Order[]
+
+  @@map("customers")
+}
+
+model MachineModel {
+  id                String    @id @default(cuid())
+  code              String    @unique
+  name              String
+  description       String?
+  standardBuildDays Int       @map("standard_build_days")
+  active            Boolean   @default(true)
+  machines          Machine[]
+
+  @@map("machine_models")
+}
+
+model Order {
+  id                   String      @id @default(cuid())
+  orderNo              String      @unique @map("order_no")
+  customerId           String      @map("customer_id")
+  orderDate            DateTime    @map("order_date") @db.Date
+  promisedDeliveryDate DateTime    @map("promised_delivery_date") @db.Date
+  orderValue           Decimal     @map("order_value") @db.Decimal(14, 2)
+  advanceReceived      Decimal     @default(0) @map("advance_received") @db.Decimal(14, 2)
+  status               OrderStatus @default(OPEN)
+  notes                String?
+  createdAt            DateTime    @default(now()) @map("created_at")
+  customer             Customer    @relation(fields: [customerId], references: [id])
+  machines             Machine[]
+
+  @@map("orders")
+}
+
+model Machine {
+  id                 String       @id @default(cuid())
+  serialNo           String       @unique @map("serial_no")
+  orderId            String       @map("order_id")
+  modelId            String       @map("model_id")
+  bomVersionId       String?      @map("bom_version_id")
+  currentStageId     String       @map("current_stage_id")
+  targetDispatchDate DateTime     @map("target_dispatch_date") @db.Date
+  dispatchedAt       DateTime?    @map("dispatched_at")
+  deliveredAt        DateTime?    @map("delivered_at")
+  order              Order        @relation(fields: [orderId], references: [id])
+  model              MachineModel @relation(fields: [modelId], references: [id])
+  currentStage       Stage        @relation(fields: [currentStageId], references: [id])
+  stageEvents        StageEvent[]
+
+  @@index([orderId])
+  @@index([currentStageId])
+  @@map("machines")
+}
+
+model Stage {
+  id           String       @id @default(cuid())
+  name         String       @unique
+  sequence     Int          @unique
+  active       Boolean      @default(true)
+  kind         StageKind    @default(NORMAL)
+  machines     Machine[]
+  eventsFrom   StageEvent[] @relation("fromStage")
+  eventsTo     StageEvent[] @relation("toStage")
+
+  @@map("stages")
+}
+
+model StageEvent {
+  id          String   @id @default(cuid())
+  machineId   String   @map("machine_id")
+  fromStageId String?  @map("from_stage_id")
+  toStageId   String   @map("to_stage_id")
+  userId      String   @map("user_id")
+  at          DateTime @default(now())
+  note        String?
+  machine     Machine  @relation(fields: [machineId], references: [id])
+  fromStage   Stage?   @relation("fromStage", fields: [fromStageId], references: [id])
+  toStage     Stage    @relation("toStage", fields: [toStageId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([machineId])
+  @@map("stage_events")
+}
+
+model Attachment {
+  id           String          @id @default(cuid())
+  ownerType    AttachmentOwner @map("owner_type")
+  ownerId      String          @map("owner_id")
+  filePath     String          @map("file_path")
+  originalName String          @map("original_name")
+  mimeType     String          @map("mime_type")
+  sizeBytes    Int             @map("size_bytes")
+  uploadedBy   String          @map("uploaded_by")
+  at           DateTime        @default(now())
+  uploader     User            @relation(fields: [uploadedBy], references: [id])
+
+  @@index([ownerType, ownerId])
+  @@map("attachments")
+}
+
+model Counter {
+  key   String @id
+  year  Int
+  value Int
+
+  @@map("counters")
+}
+
+model Setting {
+  key   String @id
+  value String
+
+  @@map("settings")
+}
