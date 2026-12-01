@@ -167,5 +167,16 @@
     "daysLate": "{days, plural, one {# day late} other {# days late}}",
     "history": "History",
     "lastStage": "Final stage reached"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "pipeline": "Machines in production by stage",
+    "openOrders": "Open orders",
+    "dueThisWeek": "Due to dispatch in 7 days",
+    "lateMachines": "Late machines",
+    "lateTitle": "Late machines (not dispatched by target date)",
+    "noneLate": "Nothing is late.",
+    "machinesCount": "{count, plural, one {# machine} other {# machines}}",
+    "empty": "No machines in production yet."
   }
 }
