@@ -7,6 +7,9 @@ import { getSettings } from "@/server/settings";
 import { NotFoundError } from "@/server/errors";
 import { formatDate, formatMoney } from "@/lib/format";
 import { updateTargetDateAction } from "../actions";
+import { listAttachments } from "@/server/attachments/attachments.service";
+import { AttachmentList } from "@/components/AttachmentList";
+import { PhotoUpload } from "@/components/PhotoUpload";
 import { isLate } from "@/server/machines/late";
 import { parseDateOnly, todayInFactory } from "@/server/dates";
 
@@ -20,6 +23,8 @@ export default async function OrderPage(props: PageProps<"/orders/[id]">) {
     getSettings(),
   ]);
   const today = todayInFactory();
+  const ta = await getTranslations("attachments");
+  const files = await listAttachments(user, "ORDER", o.id);
   const balance = o.orderValue !== undefined && o.advanceReceived !== undefined ? String(Number(o.orderValue) - Number(o.advanceReceived)) : undefined;
   return (
     <div className="space-y-6">
@@ -57,6 +62,10 @@ export default async function OrderPage(props: PageProps<"/orders/[id]">) {
           ))}
         </tbody>
       </table>
+      <section className="space-y-3">
+        <div className="flex items-center gap-3"><h2 className="text-lg font-semibold">{ta("title")}</h2><div className="ml-auto"><PhotoUpload ownerType="ORDER" ownerId={o.id} /></div></div>
+        <AttachmentList items={files} />
+      </section>
     </div>
   );
 }

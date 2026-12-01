@@ -178,5 +178,18 @@
     "noneLate": "Nothing is late.",
     "machinesCount": "{count, plural, one {# machine} other {# machines}}",
     "empty": "No machines in production yet."
+  },
+  "attachments": {
+    "title": "Photos & files",
+    "add": "Add photo or file",
+    "takePhoto": "Take photo",
+    "uploading": "Uploading…",
+    "none": "No files yet.",
+    "errors": {
+      "file_too_large": "That file is larger than 10 MB.",
+      "file_type": "Only photos (JPEG, PNG, WebP) and PDF files can be attached.",
+      "forbidden": "You can't attach files here.",
+      "network": "Upload failed — check the Wi-Fi and try again."
+    }
   }
 }
