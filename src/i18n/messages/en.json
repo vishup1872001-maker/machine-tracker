@@ -216,5 +216,21 @@
     "title": "QR labels — {orderNo}",
     "print": "Print",
     "help": "A4 sheet, 8 labels per page. Stick one on each machine."
+  },
+  "backup": {
+    "title": "Backups",
+    "notConfigured": "Backups are not configured on this server (BACKUP_DIR is not set). See docs/runbooks/backup-restore.md.",
+    "never": "No backup has run yet.",
+    "lastRun": "Last run",
+    "lastSuccess": "Last successful backup",
+    "result": "Result",
+    "ok": "OK",
+    "failed": "Failed",
+    "dbSize": "Database file",
+    "filesSize": "Photos & files archive",
+    "offsite": "Off-site copy",
+    "offsiteOff": "Not set up",
+    "banner": "⚠ No successful backup in the last 36 hours. Check Settings → Backup.",
+    "help": "Backups run every night at 01:30. Test a restore once a month (docs/runbooks/backup-restore.md)."
   }
 }

@@ -4,6 +4,7 @@ import { pageUser } from "@/server/auth/current";
 import { getDashboard } from "@/server/dashboard/dashboard.service";
 import { todayInFactory } from "@/server/dates";
 import { formatDate } from "@/lib/format";
+import { getBackupStatus } from "@/server/backup/status";
 
 function Tile({ label, value, alert }: { label: string; value: number; alert?: boolean }) {
   return (
@@ -20,10 +21,15 @@ export default async function DashboardPage() {
   const user = await pageUser("ADMIN");
   const t = await getTranslations("dashboard");
   const d = await getDashboard(user, todayInFactory());
+  const backup = await getBackupStatus();
+  const tb = await getTranslations("backup");
   const max = Math.max(1, ...d.perStage.map((s) => s.count));
   const total = d.perStage.reduce((a, s) => a + s.count, 0);
   return (
     <div className="space-y-6">
+      {backup.configured && backup.stale && (
+        <Link href="/settings/backup" role="alert" className="block rounded border border-red-200 bg-red-50 p-3 font-medium text-red-800">{tb("banner")}</Link>
+      )}
       <h1 className="text-xl font-semibold">{t("title")}</h1>
       <div className="grid gap-4 sm:grid-cols-3">
         <Tile label={t("openOrders")} value={d.openOrders} />

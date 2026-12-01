@@ -42,3 +42,4 @@ next-env.d.ts
 src/generated/
 tsconfig.tsbuildinfo
 tests/e2e/.state.json
+rclone/
