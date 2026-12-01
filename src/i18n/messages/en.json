@@ -139,5 +139,33 @@
       "model_inactive": "One of the models is inactive.",
       "model_not_found": "Model not found."
     }
+  },
+  "stages": {
+    "title": "Production stages",
+    "help": "Machines move through these in order. Switch a stage off instead of deleting it. Dispatched and Delivered are fixed milestones.",
+    "name": "Stage",
+    "position": "Position",
+    "active": "On",
+    "add": "Add stage",
+    "fixed": "Milestone",
+    "saved": "Stages saved.",
+    "errors": {
+      "duplicate_name": "Two stages have the same name.",
+      "duplicate_sequence": "Two stages have the same position number.",
+      "protected_stage": "Dispatched and Delivered cannot be switched off.",
+      "dispatch_order": "Dispatched must come before Delivered.",
+      "no_start_stage": "At least one active stage must come before Dispatched.",
+      "stage_missing": "Stages cannot be removed; switch them off instead."
+    }
+  },
+  "machine": {
+    "moveTo": "Move to {stage}",
+    "alreadyMoved": "This machine was already moved — showing the latest.",
+    "noteRequired": "Write why you are skipping or going back.",
+    "note": "Note",
+    "late": "Late",
+    "daysLate": "{days, plural, one {# day late} other {# days late}}",
+    "history": "History",
+    "lastStage": "Final stage reached"
   }
 }

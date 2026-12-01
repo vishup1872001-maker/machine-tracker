@@ -7,6 +7,8 @@ import { getSettings } from "@/server/settings";
 import { NotFoundError } from "@/server/errors";
 import { formatDate, formatMoney } from "@/lib/format";
 import { updateTargetDateAction } from "../actions";
+import { isLate } from "@/server/machines/late";
+import { parseDateOnly, todayInFactory } from "@/server/dates";
 
 export default async function OrderPage(props: PageProps<"/orders/[id]">) {
   const user = await pageUser("ADMIN");
@@ -17,6 +19,7 @@ export default async function OrderPage(props: PageProps<"/orders/[id]">) {
     getOrder(user, id).catch((e) => { if (e instanceof NotFoundError) notFound(); throw e; }),
     getSettings(),
   ]);
+  const today = todayInFactory();
   const balance = o.orderValue !== undefined && o.advanceReceived !== undefined ? String(Number(o.orderValue) - Number(o.advanceReceived)) : undefined;
   return (
     <div className="space-y-6">
@@ -41,7 +44,7 @@ export default async function OrderPage(props: PageProps<"/orders/[id]">) {
             <tr key={m.id}>
               <td className="font-mono">{m.serialNo}</td>
               <td>{m.model.code}</td>
-              <td>{m.currentStage.name}</td>
+              <td>{m.currentStage.name}{isLate({ targetDispatchDate: parseDateOnly(m.targetDispatchDate), dispatchedAt: m.dispatchedAt ? new Date(m.dispatchedAt) : null }, today) && <span className="badge-red ml-2">{t("late")}</span>}</td>
               <td>
                 <form action={updateTargetDateAction} className="flex items-center gap-2">
                   <input type="hidden" name="machineId" value={m.id} />

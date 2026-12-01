@@ -30,3 +30,21 @@ export async function makeCustomer(name = "Anil Sharma") {
 export async function makeModel(code = "M-200", standardBuildDays = 30) {
   return prisma.machineModel.create({ data: { code, name: `Model ${code}`, standardBuildDays } });
 }
+
+/** Creates an order with `qty` machines of one model via the real service; returns ids. */
+export async function makeOrderWithMachines(qty = 1, opts: { promised?: string } = {}) {
+  const { createOrder } = await import("@/server/orders/orders.service");
+  await seedStages();
+  const admin = await makeUser("ADMIN");
+  const customer = await makeCustomer();
+  const model = (await prisma.machineModel.findUnique({ where: { code: "M-200" } })) ?? (await makeModel("M-200"));
+  const order = await createOrder(admin, {
+    customerId: customer.id, orderDate: "2026-12-01", promisedDeliveryDate: opts.promised ?? "2027-02-15",
+    orderValue: "100000", lines: [{ modelId: model.id, qty }],
+  });
+  return { admin, order, machineIds: order.machines.map((m) => m.id) };
+}
+
+export async function stageByName(name: string) {
+  return prisma.stage.findUniqueOrThrow({ where: { name } });
+}
