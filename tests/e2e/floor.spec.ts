@@ -90,3 +90,52 @@ test("admin prints QR labels for an order", async ({ page }) => {
   await expect(page.locator(".label")).toHaveCount(2);
   await expect(page.locator(".label svg").first()).toBeVisible();
 });
+
+test("after a move the phone says where the machine went", async ({ page }) => {
+  const [m1] = state().machines;
+  await login(page, "ravi", "4821");
+  await page.goto(`/floor/machines/${m1.id}`);
+  const stage = await page.getByTestId("current-stage").textContent();
+  const button = page.getByRole("button", { name: /Move to/ });
+  const target = ((await button.textContent()) ?? "").replace(/^Move to /, "").replace(/ →$/, "").trim();
+  await button.click();
+  await expect(page.getByRole("status")).toHaveText(`Moved to ${target}.`);
+  expect(stage).not.toBe(target);
+});
+
+test("two phones: the second one is told the machine was already moved", async ({ browser }) => {
+  const [, m2] = state().machines;
+  const phoneA = await (await browser.newContext()).newPage();
+  const phoneB = await (await browser.newContext()).newPage();
+  for (const p of [phoneA, phoneB]) {
+    await login(p, "ravi", "4821");
+    await p.goto(`/floor/machines/${m2.id}`);
+  }
+  await phoneA.getByRole("button", { name: /Move to/ }).click();
+  await expect(phoneA.getByRole("status")).toBeVisible();
+  await phoneB.getByRole("button", { name: /Move to/ }).click();
+  await expect(phoneB.locator("p[role=alert]")).toHaveText("This machine was already moved — showing the latest.");
+  await expect(phoneB.getByTestId("current-stage")).toHaveText((await phoneA.getByTestId("current-stage").textContent())!);
+});
+
+test("admin can correct a stage, but only with a note", async ({ page }) => {
+  const [m1] = state().machines;
+  await login(page, "admin", "admin-password-1");
+  await page.goto(`/floor/machines/${m1.id}`);
+  const form = page.getByTestId("admin-stage-form");
+  await form.locator("select[name=toStageId]").selectOption({ label: "Design" });
+  await form.getByRole("button", { name: "Change stage" }).click();
+  await expect(form.locator("p[role=alert]")).toHaveText("Write why you are skipping or going back.");
+  await form.locator("input[name=note]").fill("Drawing revised by customer");
+  await form.getByRole("button", { name: "Change stage" }).click();
+  await expect(page.getByTestId("current-stage")).toHaveText("Design");
+  await expect(page.getByText("“Drawing revised by customer”")).toBeVisible();
+});
+
+test("shop floor does not get the admin stage correction form", async ({ page }) => {
+  const [m1] = state().machines;
+  await login(page, "ravi", "4821");
+  await page.goto(`/floor/machines/${m1.id}`);
+  await expect(page.getByTestId("current-stage")).toBeVisible();
+  await expect(page.getByTestId("admin-stage-form")).toHaveCount(0);
+});

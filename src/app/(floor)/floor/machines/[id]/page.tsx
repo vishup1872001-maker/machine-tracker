@@ -9,6 +9,8 @@ import { formatDate, formatTimestamp } from "@/lib/format";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { AttachmentList } from "@/components/AttachmentList";
 import { MoveButton } from "./MoveButton";
+import { AdminStageForm } from "./AdminStageForm";
+import { listStages } from "@/server/machines/stages.service";
 
 export default async function FloorMachinePage(props: PageProps<"/floor/machines/[id]">) {
   const user = await pageUser("ADMIN", "STORE", "SHOP_FLOOR");
@@ -30,8 +32,12 @@ export default async function FloorMachinePage(props: PageProps<"/floor/machines
         <div className="pt-2 text-lg">{t("stage")}: <strong data-testid="current-stage">{m.currentStage.name}</strong></div>
       </div>
       {canMove && (m.nextStage
-        ? <MoveButton key={m.currentStage.id} machineId={m.id} fromStageId={m.currentStage.id} next={m.nextStage} />
+        ? <MoveButton key={m.id} machineId={m.id} fromStageId={m.currentStage.id} next={m.nextStage} />
         : <p className="text-slate-500">{tm("lastStage")}</p>)}
+      {user.role === "ADMIN" && (
+        <AdminStageForm key={m.currentStage.id} machineId={m.id} fromStageId={m.currentStage.id}
+          stages={(await listStages()).filter((s) => s.active && s.id !== m.currentStage.id).map((s) => ({ id: s.id, name: s.name }))} />
+      )}
       <section className="space-y-2">
         <h2 className="font-semibold">{ta("title")}</h2>
         <PhotoUpload ownerType="MACHINE" ownerId={m.id} big />

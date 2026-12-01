@@ -47,7 +47,7 @@ export default async function OrderPage(props: PageProps<"/orders/[id]">) {
         <tbody>
           {o.machines.map((m) => (
             <tr key={m.id}>
-              <td className="font-mono">{m.serialNo}</td>
+              <td><Link href={`/floor/machines/${m.id}`} className="font-mono text-blue-700 hover:underline">{m.serialNo}</Link></td>
               <td>{m.model.code}</td>
               <td>{m.currentStage.name}{isLate({ targetDispatchDate: parseDateOnly(m.targetDispatchDate), dispatchedAt: m.dispatchedAt ? new Date(m.dispatchedAt) : null }, today) && <span className="badge-red ml-2">{t("late")}</span>}</td>
               <td>

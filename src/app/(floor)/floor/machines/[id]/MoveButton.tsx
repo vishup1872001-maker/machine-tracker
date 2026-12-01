@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import type { ActionResult } from "@/server/action-result";
+import { FormError } from "@/components/FormMessages";
 import { moveStageAction } from "./actions";
 
 const INIT: ActionResult<{ stage: string }> = { ok: false, code: "init" };
@@ -20,8 +21,7 @@ export function MoveButton({ machineId, fromStageId, next }: { machineId: string
       <label className="block"><span className="text-sm">{tf("noteOptional")}</span><input name="note" className="input" /></label>
       <button className="btn-primary w-full min-h-16 text-xl" disabled={pending}>{t("moveTo", { stage: next.name })} →</button>
       {state.ok && state.data && <p role="status" className="text-green-700">{tf("moved", { stage: state.data.stage })}</p>}
-      {!state.ok && state.code === "already_moved" && <p role="alert" className="text-amber-800">{t("alreadyMoved")}</p>}
-      {!state.ok && !["init", "already_moved"].includes(state.code) && <p role="alert" className="text-red-700">{state.message ?? state.code}</p>}
+      <FormError r={state} ns="machine" />
     </form>
   );
 }

@@ -166,7 +166,17 @@
     "late": "Late",
     "daysLate": "{days, plural, one {# day late} other {# days late}}",
     "history": "History",
-    "lastStage": "Final stage reached"
+    "lastStage": "Final stage reached",
+    "changeStage": "Change stage",
+    "adminTitle": "Correct stage (admin)",
+    "adminHelp": "For mistakes or skipped steps. A note is required and is kept in the history.",
+    "errors": {
+      "note_required": "Write why you are skipping or going back.",
+      "already_moved": "This machine was already moved — showing the latest.",
+      "stage_inactive": "That stage is switched off.",
+      "same_stage": "The machine is already at that stage.",
+      "forbidden": "Only the owner can do this."
+    }
   },
   "dashboard": {
     "title": "Dashboard",
