@@ -19,5 +19,8 @@ COPY --from=build /app/public ./public
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/prisma.config.ts ./
 COPY --from=build /app/node_modules ./node_modules
+# Seed script (first admin, default stages) runs with tsx at start-up and needs the sources.
+COPY --from=build /app/src ./src
+COPY --from=build /app/tsconfig.json ./
 EXPOSE 3000
 CMD ["node", "server.js"]
