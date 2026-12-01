@@ -68,6 +68,9 @@ export async function moveStage(actor: SessionUser | null, input: MoveInput) {
     });
 
     // Order completes when every machine is delivered; reopens if one is moved back.
+    // Lock the order row so simultaneous moves of sibling machines decide the status one at a time
+    // (otherwise each sees the other as "not delivered" and the order stays OPEN).
+    await tx.$queryRaw`SELECT id FROM "orders" WHERE id = ${machine.orderId} FOR UPDATE`;
     const order = await tx.order.findUniqueOrThrow({ where: { id: machine.orderId } });
     if (order.status !== "CANCELLED") {
       const notDelivered = await tx.machine.count({ where: { orderId: order.id, deliveredAt: null } });

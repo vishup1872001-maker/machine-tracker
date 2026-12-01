@@ -36,6 +36,13 @@ describe("login", () => {
     expect((await login("ravi", "4821", plus(15 * MIN + 10_000))).ok).toBe(true);
   });
 
+  it("20 wrong PINs sent in parallel still lock the account", async () => {
+    await makeUser("SHOP_FLOOR", { username: "ravi", secret: "4821" });
+    const results = await Promise.all(Array.from({ length: 20 }, () => login("ravi", "0000", T0)));
+    expect(results.every((r) => !r.ok)).toBe(true);
+    expect(await login("ravi", "4821", plus(1000))).toEqual({ ok: false, reason: "locked" });
+  });
+
   it("successful login resets the failure count", async () => {
     await makeUser("SHOP_FLOOR", { username: "ravi", secret: "4821" });
     for (let i = 0; i < 4; i++) await login("ravi", "0000", T0);

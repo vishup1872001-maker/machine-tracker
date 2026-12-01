@@ -83,6 +83,18 @@ describe("moveStage", () => {
     expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("OPEN");
   });
 
+  it("last machines delivered at the same moment still complete the order (10 runs)", async () => {
+    for (let run = 0; run < 10; run++) {
+      await resetDb();
+      const { admin, order, machineIds } = await makeOrderWithMachines(5);
+      const from = (await stageByName("Dispatched")).id;
+      const delivered = (await stageByName("Delivered")).id;
+      await prisma.machine.updateMany({ where: { id: { in: machineIds } }, data: { currentStageId: from, dispatchedAt: new Date() } });
+      await Promise.all(machineIds.map((machineId) => moveStage(admin, { machineId, expectedFromStageId: from, toStageId: delivered })));
+      expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("COMPLETED");
+    }
+  });
+
   it('inactive stage is skipped by "next"', async () => {
     const { machineIds: [id] } = await makeOrderWithMachines();
     await prisma.stage.update({ where: { name: "Design" }, data: { active: false } });

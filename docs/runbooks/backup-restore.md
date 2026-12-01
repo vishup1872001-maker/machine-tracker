@@ -16,8 +16,14 @@ The `backup` service in `docker-compose.prod.yml` does all of this; log: `BACKUP
 ## 1. Local copy on a USB / external drive
 
 1. Plug in the drive and mount it permanently, e.g. at `/mnt/backup` (add it to `/etc/fstab`).
-2. In `.env`: `BACKUP_HOST_DIR=/mnt/backup/machine-tracker`
-3. `docker compose -f docker-compose.prod.yml up -d`
+2. Create the backup folder **on the drive** and mark it as the real target:
+   ```bash
+   mkdir -p /mnt/backup/machine-tracker && touch /mnt/backup/machine-tracker/.backup-target
+   ```
+   The backup refuses to run if this marker file is missing — that is how it notices the drive is not
+   mounted (otherwise it would write to the system disk and the off-site sync could delete history).
+3. In `.env`: `BACKUP_HOST_DIR=/mnt/backup/machine-tracker`
+4. `docker compose -f docker-compose.prod.yml up -d`
 
 ## 2. Off-site encrypted copy (recommended)
 
@@ -67,6 +73,7 @@ Do this on a spare PC or laptop, never on the live server:
 
 | Settings → Backup says | Do |
 |---|---|
+| "backup drive not mounted" | Plug in / mount the drive (`mount -a`), check `.backup-target` exists on it, then run a backup now (section 3). |
 | "pg_dump failed" | `docker compose -f docker-compose.prod.yml logs backup`; is `db` running? Was `POSTGRES_PASSWORD` changed? |
 | "attachments archive failed" | Disk full? `df -h` on the backup drive. |
 | Off-site ✗ | Internet down or rclone login expired: `docker compose -f docker-compose.prod.yml run --rm backup rclone config reconnect gdrive:` |

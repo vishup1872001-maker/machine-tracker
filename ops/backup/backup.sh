@@ -12,8 +12,6 @@ ATT=${ATTACHMENTS_SRC:-/attachments}
 RETENTION=${RETENTION_SCRIPT:-/opt/backup/retention.ts}
 DAY=$(date +%F)
 STATUS="$B/last-status.json"
-mkdir -p "$B/db" "$B/files"
-
 prev_success() { sed -n 's/.*"lastSuccessAt":"\([^"]*\)".*/\1/p' "$STATUS" 2>/dev/null || true; }
 PREV=$(prev_success)
 
@@ -24,6 +22,13 @@ fail() {
   echo "BACKUP FAILED: $1" >&2
   exit 1
 }
+
+# Safety: only write to the real backup drive. If it is not mounted, Docker hands us an empty folder;
+# backing up there and then syncing off-site would mirror that emptiness and delete the off-site history.
+if [ ! -f "$B/.backup-target" ]; then
+  fail "backup drive not mounted ($B/.backup-target missing)"
+fi
+mkdir -p "$B/db" "$B/files"
 
 echo "$(date) backup start"
 pg_dump -Fc -h "${PGHOST:-db}" -U "${PGUSER:-mt}" -d "${PGDATABASE:-machine_tracker}" -f "$B/db/db-$DAY.dump.tmp" || fail "pg_dump failed"
@@ -37,7 +42,7 @@ done
 
 OFFSITE=true
 if [ -n "${BACKUP_REMOTE:-}" ]; then
-  rclone sync "$B" "$BACKUP_REMOTE" --exclude "*.tmp" --exclude "backup.log" || OFFSITE=false
+  rclone sync "$B" "$BACKUP_REMOTE" --max-delete 20 --exclude "*.tmp" --exclude "backup.log" || OFFSITE=false
 fi
 
 NOW=$(date -u +%FT%TZ)
