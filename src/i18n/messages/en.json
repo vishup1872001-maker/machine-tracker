@@ -1,0 +1,66 @@
+{
+  "common": {
+    "appName": "Machine Tracker",
+    "save": "Save",
+    "cancel": "Cancel",
+    "create": "Create",
+    "logout": "Log out",
+    "search": "Search",
+    "yes": "Yes",
+    "no": "No",
+    "active": "Active",
+    "inactive": "Inactive",
+    "actions": "Actions",
+    "notes": "Notes",
+    "error": "Something went wrong. Please try again."
+  },
+  "login": {
+    "title": "Sign in",
+    "username": "Username",
+    "secret": "Password or PIN",
+    "submit": "Sign in",
+    "invalid": "Wrong username or password/PIN.",
+    "locked": "Too many wrong attempts. Try again in 15 minutes.",
+    "inactive": "This account is switched off. Ask the owner."
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "orders": "Orders",
+    "customers": "Customers",
+    "models": "Machine models",
+    "settings": "Settings",
+    "users": "Users",
+    "stages": "Stages",
+    "backup": "Backup",
+    "floor": "Shop floor"
+  },
+  "roles": {
+    "ADMIN": "Admin",
+    "STORE": "Store",
+    "SHOP_FLOOR": "Shop floor",
+    "OFFICE": "Office"
+  },
+  "users": {
+    "title": "Users",
+    "name": "Name",
+    "username": "Username",
+    "role": "Role",
+    "secret": "Password (admin, 10+ characters) or PIN (4+ digits)",
+    "add": "Add user",
+    "deactivate": "Switch off",
+    "activate": "Switch on",
+    "resetSecret": "Set new password/PIN",
+    "locked": "Locked",
+    "errors": {
+      "secret_too_short": "Admin password must be at least 10 characters.",
+      "pin_invalid": "PIN must be at least 4 digits.",
+      "username_taken": "That username is already used."
+    }
+  },
+  "errors": {
+    "forbidden": "You don't have access to this.",
+    "unauthenticated": "Please sign in.",
+    "not_found": "Not found.",
+    "validation": "Please check the highlighted fields."
+  }
+}
