@@ -24,3 +24,13 @@ describe("formatTimestamp", () => {
     expect(formatTimestamp(null, "Asia/Kolkata")).toBe("");
   });
 });
+
+import { formatQty } from "@/lib/format";
+
+describe("formatQty", () => {
+  it("shows separators, up to 3 decimals, no trailing zeros", () => {
+    expect(formatQty("1250.500")).toBe("1,250.5");
+    expect(formatQty("287.125")).toBe("287.125");
+    expect(formatQty("10")).toBe("10");
+  });
+});

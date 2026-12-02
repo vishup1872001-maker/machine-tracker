@@ -11,6 +11,8 @@ export default async function OfficeLayout({ children }: { children: React.React
     ["/orders", t("nav.orders")],
     ["/customers", t("nav.customers")],
     ["/models", t("nav.models")],
+    ["/materials", t("nav.materials")],
+    ["/suppliers", t("nav.suppliers")],
     ["/settings/users", t("nav.settings")],
   ] as const;
   return (

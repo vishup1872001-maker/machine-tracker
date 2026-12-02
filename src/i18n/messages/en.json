@@ -32,7 +32,11 @@
     "users": "Users",
     "stages": "Stages",
     "backup": "Backup",
-    "floor": "Shop floor"
+    "floor": "Shop floor",
+    "materials": "Materials",
+    "suppliers": "Suppliers",
+    "people": "People",
+    "stock": "Stock"
   },
   "roles": {
     "ADMIN": "Admin",
@@ -250,5 +254,71 @@
     "offsiteOff": "Not set up",
     "banner": "⚠ No successful backup in the last 36 hours. Check Settings → Backup.",
     "help": "Backups run every night at 01:30. Test a restore once a month (docs/runbooks/backup-restore.md)."
+  },
+  "people": {
+    "title": "People",
+    "help": "Everyone who can take, return or report material — with or without a login. Switch people off instead of deleting them; they stay in history.",
+    "name": "Name",
+    "team": "Team",
+    "active": "Active",
+    "add": "Add person",
+    "hasLogin": "Has login",
+    "save": "Save"
+  },
+  "suppliers": {
+    "title": "Suppliers",
+    "new": "New supplier",
+    "name": "Name",
+    "contactPerson": "Contact person",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "leadTimeDays": "Normal lead time (days)",
+    "notes": "Notes",
+    "materials": "Materials",
+    "archive": "Archive",
+    "unarchive": "Restore",
+    "archived": "Archived",
+    "showArchived": "Show archived",
+    "none": "No suppliers yet."
+  },
+  "materials": {
+    "title": "Materials",
+    "new": "New material",
+    "edit": "Edit material",
+    "partNo": "Part no.",
+    "name": "Name",
+    "category": "Category",
+    "allCategories": "All categories",
+    "stockUnit": "Stock unit",
+    "stockUnitHelp": "How the store counts and issues it.",
+    "purchaseUnit": "Purchase unit (optional)",
+    "purchaseFactor": "1 purchase unit =",
+    "binLocation": "Bin / location",
+    "minStock": "Minimum stock",
+    "preferredSupplier": "Preferred supplier",
+    "leadTimeDays": "Lead time (days)",
+    "status": "Status",
+    "notes": "Notes",
+    "onHand": "On hand",
+    "lowOnly": "Low stock only",
+    "showObsolete": "Show obsolete",
+    "low": "Low",
+    "none": "No materials yet.",
+    "import": "Import from Excel",
+    "labels": "Print bin labels",
+    "noneSupplier": "— none —",
+    "wholeHint": "Whole-number unit: receive in {unit} or in an exact pack size, otherwise receipts won't make whole {unit}.",
+    "statuses": {
+      "ACTIVE": "Active",
+      "PHASING_OUT": "Phasing out",
+      "OBSOLETE": "Obsolete"
+    },
+    "errors": {
+      "part_no_taken": "That part number is already used.",
+      "unit_locked": "The stock unit can't change once stock has moved.",
+      "supplier_archived": "That supplier is archived.",
+      "supplier_not_found": "Supplier not found."
+    }
   }
 }

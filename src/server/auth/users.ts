@@ -34,6 +34,7 @@ export async function createUser(actor: SessionUser | null, input: UserInput) {
   const passwordHash = await hashSecret(data.secret);
   return prisma.$transaction(async (tx) => {
     const u = await tx.user.create({ data: { name: data.name, username: data.username, role: data.role, passwordHash } });
+    await tx.person.create({ data: { name: data.name, userId: u.id } }); // every login user can also be picked as "taken by"
     await audit(tx, { userId: admin.id, action: "create", entity: "user", entityId: u.id, after: { name: u.name, username: u.username, role: u.role } });
     return { id: u.id, name: u.name, username: u.username, role: u.role, active: u.active };
   });
