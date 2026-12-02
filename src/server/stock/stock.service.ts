@@ -56,7 +56,7 @@ async function assertMachineOpen(tx: Tx, machineId: string) {
   if (mc.dispatchedAt) throw new ValidationError("machine_dispatched", "This machine has already been dispatched");
 }
 
-async function record(tx: Tx, user: SessionUser, data: Prisma.StockMovementUncheckedCreateInput) {
+async function record(tx: Tx, user: SessionUser, data: Omit<Prisma.StockMovementUncheckedCreateInput, "userId">) {
   const mv = await tx.stockMovement.create({ data: { ...data, userId: user.id } });
   await audit(tx, { userId: user.id, action: "create", entity: "stock_movement", entityId: mv.id, after: mv });
   return mv;
