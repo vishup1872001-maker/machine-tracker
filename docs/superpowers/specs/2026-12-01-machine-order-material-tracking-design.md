@@ -315,7 +315,8 @@ The owner approved the design without answering these; the defaults below apply 
 |---|---|
 | `suppliers` | name, contact_person, phone, email, address, lead_time_days, notes, archived |
 | `materials` | part_no (unique, upper-case), name, category, stock_unit, purchase_unit?, purchase_factor?, bin_location, min_stock, preferred_supplier_id?, lead_time_days?, status (`active` / `phasing_out` / `obsolete`), notes |
-| `stock_movements` | material_id, qty (signed, stock unit), type (`receipt` / `issue` / `return` / `adjust` / `scrap`), machine_id?, supplier_id?, reference (invoice/challan no.)?, entered_qty + entered_unit (as typed), reason?, reversal_of_id?, user_id, at |
+| `people` | name, team?, active, user_id? (unique; set for people who also have a login) |
+| `stock_movements` | material_id, qty (signed, stock unit), type (`receipt` / `issue` / `return` / `adjust` / `scrap`), machine_id?, supplier_id?, reference (invoice/challan no.)?, entered_qty + entered_unit (as typed), reason?, reversal_of_id?, **person_id** (taken by / returned by / reported by)?, user_id (entered by), at |
 
 ### 14.3 Rules
 
@@ -325,7 +326,8 @@ The owner approved the design without answering these; the defaults below apply 
 | No negative stock | Issue and scrap cannot exceed stock on hand; checked under a lock so two phones cannot both take the last units. Message: "Only 4 m in stock — receive it first, or count the bin." |
 | Returns | A return to stock cannot exceed what was issued (net) to that machine. |
 | Stock count | Store enters the counted quantity; the difference is recorded as an `adjust` with a reason (reason not needed when the count matches; a zero movement records "count confirmed" and the date). |
-| Scrap | Reason required. |
+| Scrap | Reason required; "reported by" person optional. |
+| Who took it (added 02-Dec-2026) | Every **issue** requires **taken by** and every **return** requires **returned by**, picked from the People list (Settings → People: name, team, active). People need not have a login; every login user also appears as a person automatically. Switched-off people cannot be picked but stay in history. Histories show "taken by X · entered by Y"; the office stock history can be filtered by person. |
 | Receipts | Supplier optional, reference optional; not linked to purchase orders until Phase 4. |
 | Low stock | on hand < min_stock (min_stock > 0, status active). |
 | Permissions | STORE: receive, issue, return, count, scrap. SHOP_FLOOR: view stock. ADMIN: everything, plus material/supplier editing, import and reversals. |

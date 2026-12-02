@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The store keeps an exact, auditable stock of every material — received in purchase units, issued to machines in stock units — from phones (bin QR labels) and the office, with low-stock alerts and Excel/CSV import of the existing parts list.
+**Goal:** The store keeps (and knows who took) an exact, auditable stock of every material — received in purchase units, issued to machines in stock units — from phones (bin QR labels) and the office, with low-stock alerts and Excel/CSV import of the existing parts list.
 
 **Architecture:** Same shape as Phase 0–1: domain services in `src/server/<area>/` tested against the real PostgreSQL test DB, thin pages/actions/routes on top. Stock is a ledger (`stock_movements`); on-hand is `SUM(qty)`; every stock-changing write locks the material row first. Quantities are `Decimal(14,3)` handled with Prisma's `Decimal` (decimal.js) — never JS floats.
 
@@ -80,8 +80,9 @@ tests/e2e/stock.spec.ts
 - `enum MaterialStatus { ACTIVE PHASING_OUT OBSOLETE }`, `enum MovementType { RECEIPT ISSUE RETURN ADJUST SCRAP }`
 - `Supplier { id, name, contactPerson?, phone?, email?, address?, leadTimeDays Int?, notes?, archived Boolean @default(false) }` → `suppliers`
 - `Material { id, partNo @unique, name, category?, stockUnit String, purchaseUnit String?, purchaseFactor Decimal? @db.Decimal(18,6), binLocation?, minStock Decimal @default(0) @db.Decimal(14,3), preferredSupplierId?, leadTimeDays Int?, status MaterialStatus @default(ACTIVE), notes?, createdAt }` → `materials`
-- `StockMovement { id, materialId, qty Decimal @db.Decimal(14,3), type MovementType, machineId?, supplierId?, reference?, enteredQty Decimal? @db.Decimal(14,3), enteredUnit String?, reason?, reversalOfId String? @unique, userId, at DateTime @default(now()) }` → `stock_movements`, indexes on `(materialId)`, `(machineId)`; self-relation `reversalOf`/`reversedBy`.
-- Factories: `makeSupplier(name?)`, `makeMaterial(over?: Partial<{partNo; stockUnit; purchaseUnit; purchaseFactor: string; minStock: string}>)`.
+- `Person { id, name, team?, active Boolean @default(true), userId String? @unique, createdAt }` → `people`; migration back-fills one person per existing user.
+- `StockMovement { id, materialId, qty Decimal @db.Decimal(14,3), type MovementType, machineId?, supplierId?, reference?, enteredQty Decimal? @db.Decimal(14,3), enteredUnit String?, reason?, reversalOfId String? @unique, personId String?, userId, at DateTime @default(now()) }` → `stock_movements`, indexes on `(materialId)`, `(machineId)`; self-relation `reversalOf`/`reversedBy`.
+- Factories: `makePerson(name?)`, `makeSupplier(name?)`, `makeMaterial(over?: Partial<{partNo; stockUnit; purchaseUnit; purchaseFactor: string; minStock: string}>)`.
 
 - [ ] **Step 1: Failing test** `schema-stock.test.ts`: creating a material with `partNo "BRG-6205"` twice fails (unique); a movement's `reversalOfId` can be used once only (second insert with same `reversalOfId` fails).
 - [ ] **Step 2:** FAIL. **Step 3:** schema + `npx prisma migrate dev --name stock` + `npx prisma generate`; factories. **Step 4:** PASS (and full suite still green).
@@ -91,9 +92,10 @@ tests/e2e/stock.spec.ts
 
 ### Task 3: Suppliers and materials (services + office pages)
 
-**Files:** Create `src/server/suppliers/suppliers.service.ts`, `src/server/materials/materials.service.ts`, `src/app/(office)/suppliers/**`, `src/app/(office)/materials/{page,new/page,[id]/page,actions,MaterialForm}.tsx`; Modify `src/app/(office)/layout.tsx` (nav: Materials, Suppliers); Test `tests/server/suppliers.test.ts`, `tests/server/materials.test.ts`
+**Files:** Create `src/server/people/people.service.ts`, `src/app/(office)/settings/people/**`, `src/server/suppliers/suppliers.service.ts`, `src/server/materials/materials.service.ts`, `src/app/(office)/suppliers/**`, `src/app/(office)/materials/{page,new/page,[id]/page,actions,MaterialForm}.tsx`; Modify `src/app/(office)/layout.tsx` (nav: Materials, Suppliers); Test `tests/server/suppliers.test.ts`, `tests/server/materials.test.ts`
 
 **Interfaces — Produces:**
+- `createPerson(actor, {name, team?})`, `updatePerson(actor, id, {name, team?, active})`, `listPeople(actor, { activeOnly? })` (reads: any role; writes: ADMIN); `createUser` (Phase 1) now also creates the linked person in the same transaction; renaming a user's person is allowed.
 - `createSupplier / updateSupplier / archiveSupplier / listSuppliers(actor, {search?, includeArchived?}) / getSupplier` (ADMIN for writes, any role for reads) with Zod `SupplierInput`.
 - `MaterialInput` (Zod): `partNo` (trim, upper, 1–40, `[A-Z0-9._/-]`), `name`, `category?`, `stockUnit` (isUnit), `purchaseUnit?` (isUnit, ≠ stockUnit), `purchaseFactor?` (string → Decimal > 0, ≤ 6 dp, required iff purchaseUnit), `binLocation?`, `minStock` (≥ 0, valid for stockUnit), `preferredSupplierId?` (must exist, not archived), `leadTimeDays?` (0–365), `status`, `notes?`.
 - `createMaterial(actor, input)`, `updateMaterial(actor, id, input)` — ADMIN; **changing `stockUnit` is refused once the material has movements** (`ValidationError("unit_locked")`).
@@ -101,7 +103,7 @@ tests/e2e/stock.spec.ts
 - `getMaterial(actor, id)` → MaterialRow + `preferredSupplier` + `lastCountedAt: string|null`.
 - `listCategories(): Promise<string[]>`.
 
-- [ ] **Step 1: Failing tests** (`suppliers.test.ts`, `materials.test.ts`): supplier CRUD/search/archive + 403 for STORE writes + audit rows; material create stores `partNo` upper-case; duplicate part no. (`brg-6205` vs `BRG-6205`) → `part_no_taken`; purchase unit without factor rejected; purchase unit = stock unit rejected; `minStock 2.5` for `pcs` rejected; `listMaterials` shows `onHand` from movements and `low` when below min (inserted movements directly); `lowOnly` filter; obsolete hidden unless `includeObsolete`; `unit_locked` after a movement exists; SHOP_FLOOR can list but not create.
+- [ ] **Step 1: Failing tests** (`people.test.ts`, `suppliers.test.ts`, `materials.test.ts`): people create/rename/deactivate, `activeOnly` hides switched-off people, `createUser` creates a linked person, STORE cannot create people (403); supplier CRUD/search/archive + 403 for STORE writes + audit rows; material create stores `partNo` upper-case; duplicate part no. (`brg-6205` vs `BRG-6205`) → `part_no_taken`; purchase unit without factor rejected; purchase unit = stock unit rejected; `minStock 2.5` for `pcs` rejected; `listMaterials` shows `onHand` from movements and `low` when below min (inserted movements directly); `lowOnly` filter; obsolete hidden unless `includeObsolete`; `unit_locked` after a movement exists; SHOP_FLOOR can list but not create.
 - [ ] **Step 2:** FAIL. **Step 3:** implement services, then pages: suppliers list/new/edit; materials list (search, category select, "Low stock only" checkbox, columns part no / name / category / on hand + unit / min / bin / status), new and edit pages (`MaterialForm` with unit selects; factor field shown with live hint "1 roll = 100 m"). **Step 4:** PASS + `npm run -s typecheck`.
 - [ ] **Step 5:** commit `feat(stock): suppliers and materials`.
 
@@ -113,14 +115,14 @@ tests/e2e/stock.spec.ts
 
 **Interfaces — Consumes:** Task 1 units, Task 2 schema. **Produces:**
 - `receiveStock(actor, { materialId, qty: string, unit: UnitCode, supplierId?, reference?, note? })`
-- `issueStock(actor, { materialId, machineId, qty: string, note? })`
-- `returnStock(actor, { materialId, machineId, qty: string, note? })`
+- `issueStock(actor, { materialId, machineId, personId, qty: string, note? })` — `personId` = taken by (required)
+- `returnStock(actor, { materialId, machineId, personId, qty: string, note? })` — `personId` = returned by (required)
 - `countStock(actor, { materialId, counted: string, reason? })` → `{ difference: string }`
-- `scrapStock(actor, { materialId, qty: string, reason })`
+- `scrapStock(actor, { materialId, qty: string, reason, personId? })` — reported by (optional)
 - `reverseMovement(actor, { movementId, reason })` — ADMIN only
 - `onHand(materialId, tx?): Promise<Decimal>`; `issuedToMachine(machineId): Promise<{ materialId, partNo, name, stockUnit, qty: string }[]>` (net ISSUE−RETURN, excluding zero rows)
-- `listMovements(materialId, { take? = 200 })` → rows with user name, machine serial, supplier name, `qty` as string, `enteredQty/enteredUnit`, `reversible: boolean`.
-- Errors: `insufficient_stock` (message includes on-hand and unit), `return_exceeds_issued`, `reason_required`, `not_whole`, `bad_quantity`, `wrong_unit`, `machine_dispatched` (no issues to dispatched machines or machines of cancelled orders: `order_cancelled`), `already_reversed`, `material_inactive` (no receipts/issues to OBSOLETE materials; counts and scrap still allowed).
+- `listMovements(materialId, { take? = 200, personId? })` → rows with person name (taken/returned/reported by), user name (entered by), machine serial, supplier name, `qty` as string, `enteredQty/enteredUnit`, `reversible: boolean`.
+- Errors: `person_required`, `person_inactive`, `insufficient_stock` (message includes on-hand and unit), `return_exceeds_issued`, `reason_required`, `not_whole`, `bad_quantity`, `wrong_unit`, `machine_dispatched` (no issues to dispatched machines or machines of cancelled orders: `order_cancelled`), `already_reversed`, `material_inactive` (no receipts/issues to OBSOLETE materials; counts and scrap still allowed).
 - Every function: `requireRole(actor, "ADMIN", "STORE")` (reverse: ADMIN), one transaction, `SELECT id FROM materials WHERE id = $1 FOR UPDATE` first, audit row.
 
 Algorithm notes: `countStock` with counted = on-hand writes an `ADJUST` of `0` with reason "count confirmed" (no reason needed); otherwise reason required and qty = counted − on-hand. `reverseMovement` writes the negated qty with `reversalOfId`, same `type`, and must not drive stock negative.
@@ -134,6 +136,7 @@ Algorithm notes: `countStock` with counted = on-hand writes an `ADJUST` of `0` w
   - `scrap requires reason and cannot exceed stock`
   - **`0.1 + 0.2 = 0.3 exactly`** then issue 0.3 → on hand `0`
   - `reverse once only (already_reversed); reversal that would go negative is refused; STORE cannot reverse (403)`
+  - `issue without personId → person_required; inactive person → person_inactive; return requires returned by; scrap works without a person`; `listMovements filtered by personId`
   - `SHOP_FLOOR cannot move stock (403)`; `issue to a dispatched machine → machine_dispatched`; `receipt to OBSOLETE material → material_inactive`
   - each write leaves one `audit_log` row with entity `stock_movement`.
 - [ ] **Step 2:** FAIL. **Step 3:** implement. **Step 4:** PASS + full suite.
@@ -147,9 +150,9 @@ Algorithm notes: `countStock` with counted = on-hand writes an `ADJUST` of `0` w
 
 **Interfaces — Consumes:** Tasks 3–4. **Produces:** `binQrPayload(partNo: string): string` → `${APP_BASE_URL}/b/${encodeURIComponent(partNo)}`; `Dashboard.lowStock: { materialId, partNo, name, onHand: string, minStock: string, stockUnit }[]` and `Dashboard.lowStockCount: number`.
 
-Screen rules: phone material screen shows on hand as "300 m (= 3 roll)" when a purchase unit exists; Receive offers a unit toggle (stock unit / purchase unit); Issue and Return pick the machine from a select of undispatched machines of open orders (serial — customer), Return only lists machines that have net issues of this material; SHOP_FLOOR sees the screen read-only; each action shows "Done: −12.5 m to M200-0001" (role=status) and keeps component state across refresh (key on material id — lesson from Phase 1 review).
+Screen rules: phone material screen shows on hand as "300 m (= 3 roll)" when a purchase unit exists; Receive offers a unit toggle (stock unit / purchase unit); Issue and Return require a person from the active People list ("Taken by" / "Returned by"), and pick the machine from a select of undispatched machines of open orders (serial — customer), Return only lists machines that have net issues of this material; SHOP_FLOOR sees the screen read-only; each action shows "Done: −12.5 m to M200-0001" (role=status) and keeps component state across refresh (key on material id — lesson from Phase 1 review).
 
-- [ ] **Step 1: Failing tests:** `binQrPayload("BRG-6205")` → `https://app.example.test/b/BRG-6205`; dashboard `lowStock` lists a material below min and not one at min; e2e (Pixel 7): store user scans/opens bin URL `/b/<partNo>` → sees "300 m (= 3 roll)" → issues 12.5 m to a machine → sees "Done: −12.5 m to M200-0001" and on hand 287.5 m → machine page (shop floor) lists "12.5 m" under Parts issued; count 287 with reason → on hand 287; shop-floor user sees no action buttons on a material; admin reverses the issue → on hand back +12.5; admin material list "Low stock only" shows the low item.
+- [ ] **Step 1: Failing tests:** `binQrPayload("BRG-6205")` → `https://app.example.test/b/BRG-6205`; dashboard `lowStock` lists a material below min and not one at min; e2e (Pixel 7): store user scans/opens bin URL `/b/<partNo>` → sees "300 m (= 3 roll)" → issues 12.5 m to a machine, taken by "Ramesh" → sees "Done: −12.5 m to M200-0001" and on hand 287.5 m → machine page (shop floor) lists "12.5 m · Ramesh" under Parts issued; office ledger filtered by Ramesh shows the issue; count 287 with reason → on hand 287; shop-floor user sees no action buttons on a material; admin reverses the issue → on hand back +12.5; admin material list "Low stock only" shows the low item.
 - [ ] **Step 2:** FAIL. **Step 3:** implement. **Step 4:** `npx vitest run` + `npm run test:e2e` → PASS (with `PW_CHROMIUM_PATH` in sandbox).
 - [ ] **Step 5:** commit `feat(stock): phone store flow, material page, bin labels, low stock`.
 
@@ -189,6 +192,7 @@ Screen rules: phone material screen shows on hand as "300 m (= 3 roll)" when a p
 |---|---|
 | 14.1 units, whole/decimal, conversion, exact decimals | 1, 4 |
 | 14.2 tables | 2 |
+| 14.3 people / taken by | 2, 3, 4, 5 |
 | 14.3 ledger, reversal, no negative, returns, count, scrap, receipts, low stock, permissions | 3, 4, 5 |
 | 14.4 phone + office screens, dashboard | 3, 5 |
 | 14.5 import | 6 |
