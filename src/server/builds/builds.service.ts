@@ -24,12 +24,14 @@ export async function startBuild(actor: SessionUser | null, input: { materialId:
   const user = requireRole(actor, "ADMIN", "STORE");
   const qty = wholeQty(input.qty);
   return prisma.$transaction(async (tx) => {
+    // Item row first (same lock a release of its parts list takes), then its current list, then the parts.
+    await tx.$queryRaw`SELECT id FROM "materials" WHERE id = ${input.materialId} FOR UPDATE`;
     const item = await tx.material.findUnique({ where: { id: input.materialId } });
     if (!item) throw new NotFoundError();
     if (item.kind !== "MADE") throw new ValidationError("not_made", "Only in-house items can be built");
     const version = await tx.bomVersion.findFirst({ where: { materialId: item.id, status: "CURRENT" }, include: { lines: { include: { material: true } } } });
     if (!version || version.lines.length === 0) throw new ValidationError("no_parts_list", "Give this item a parts list first");
-    await lockMaterials(tx, [item.id, ...version.lines.map((l) => l.materialId)]);
+    await lockMaterials(tx, version.lines.map((l) => l.materialId));
     const personId = await assertPerson(tx, input.personId, true);
     const needs = version.lines.map((l) => ({ line: l, need: new Dec(l.qty).mul(qty) }));
     const short: string[] = [];
@@ -103,6 +105,7 @@ export async function cancelBuild(actor: SessionUser | null, input: { buildJobId
   const reason = input.reason.trim();
   if (!reason) throw new ValidationError("reason_required", "Say why the build is cancelled");
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "build_jobs" WHERE id = ${input.buildJobId} FOR UPDATE`;
     const job = await tx.buildJob.findUnique({ where: { id: input.buildJobId } });
     if (!job) throw new NotFoundError();
     if (job.status !== "OPEN") throw new ValidationError("build_closed", "This build is already closed");

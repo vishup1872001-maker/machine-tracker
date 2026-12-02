@@ -50,6 +50,20 @@ describe("release", () => {
     void b; void cable;
   });
 
+  it("a part dropped in v2 and put back in v3 becomes active again (and the preview says so)", async () => {
+    const { admin, model, motorOld } = await setup();
+    const v2 = await createDraft(admin, { modelId: model.id });
+    await removeLine(admin, v2.id, motorOld.id);
+    await releaseVersion(admin, v2.id);
+    expect((await prisma.material.findUniqueOrThrow({ where: { id: motorOld.id } })).status).toBe("PHASING_OUT");
+    const v3 = await createDraft(admin, { modelId: model.id });
+    await setLine(admin, v3.id, { materialId: motorOld.id, qty: "1" });
+    const p = await previewRelease(admin, v3.id);
+    expect(p.added).toEqual([expect.objectContaining({ partNo: "MOT-2.2", willReactivate: true })]);
+    await releaseVersion(admin, v3.id);
+    expect((await prisma.material.findUniqueOrThrow({ where: { id: motorOld.id } })).status).toBe("ACTIVE");
+  });
+
   it("release switches undispatched machines only and phases out dropped parts not used elsewhere", async () => {
     const { admin, model, motorOld, motorNew, cable, v1, machineIds: [a, , c] } = await setup();
     await prisma.machine.update({ where: { id: c }, data: { dispatchedAt: new Date() } });

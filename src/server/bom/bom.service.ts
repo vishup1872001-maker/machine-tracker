@@ -79,7 +79,9 @@ export async function createDraft(actor: SessionUser | null, owner: BomOwner, ch
   });
 }
 
+/** Locks the version row, then checks it is still a draft — so a release can't happen in between. */
 async function draftFor(tx: Tx, versionId: string) {
+  await tx.$queryRaw`SELECT id FROM "bom_versions" WHERE id = ${versionId} FOR UPDATE`;
   const v = await tx.bomVersion.findUnique({ where: { id: versionId } });
   if (!v) throw new NotFoundError();
   if (v.status !== "DRAFT") throw new ValidationError("not_draft", "Released versions can't be changed — make a new draft");

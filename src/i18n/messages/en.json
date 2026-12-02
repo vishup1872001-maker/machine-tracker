@@ -505,6 +505,7 @@
     "removed": "Parts dropped",
     "onHand": "in stock",
     "phaseOut": "will be marked phasing out",
+    "reactivate": "was phasing out — will be active again",
     "rework": "Rework for machines in progress",
     "returnToStore": "return to store",
     "toFit": "fit",

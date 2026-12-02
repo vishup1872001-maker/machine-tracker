@@ -32,7 +32,8 @@ export default async function ReleasePreviewPage(props: PageProps<"/bom/[version
           <table className="table"><tbody>{p.added.map((a) => (
             <tr key={a.materialId}><td className="font-mono">{a.partNo}</td><td>{a.name}</td>
               <td>{formatQty(a.qty)} {a.unit} {t("perUnit")}</td><td>{formatQty(a.total)} {a.unit} {t("total")}</td>
-              <td>{a.by && <>{t("orderBy")} {formatDate(a.by)} {a.urgent && <span className="badge-red">⚠ {t("urgent")}</span>}</>}</td></tr>
+              <td>{a.by && <>{t("orderBy")} {formatDate(a.by)} {a.urgent && <span className="badge-red">⚠ {t("urgent")}</span>}</>}
+              {a.willReactivate && <span className="badge">{t("reactivate")}</span>}</td></tr>
           ))}</tbody></table>
         )}
       </section>

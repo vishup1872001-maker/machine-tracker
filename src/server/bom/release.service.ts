@@ -98,10 +98,12 @@ export async function previewRelease(actor: SessionUser | null, draftId: string,
   // Order-by / start-by dates for added parts, from the buying plan run as if this draft were current.
   const plan = await getPlan(admin, today, { ...(draft.modelId ? { modelId: draft.modelId } : { materialId: draft.materialId! }), versionId: draft.id });
   const planRow = (id: string) => plan.buy.find((r) => r.materialId === id) ?? plan.build.find((r) => r.materialId === id);
+  const newIds = [...newLines.keys()].filter((id) => !oldLines.has(id));
+  const phasingOut = new Set((await prisma.material.findMany({ where: { id: { in: newIds }, status: "PHASING_OUT" }, select: { id: true } })).map((m) => m.id));
   const added = [...newLines].flatMap(([materialId, l]) => {
     const delta = l.qty.minus(oldLines.get(materialId)?.qty ?? 0);
     const r = planRow(materialId);
-    return delta.gt(0) ? [{ materialId, partNo: l.partNo, name: l.name, unit: l.unit, qty: delta.toString(), total: delta.mul(switchingCount).toString(), by: r?.by ?? null, urgent: r?.urgent ?? false }] : [];
+    return delta.gt(0) ? [{ materialId, partNo: l.partNo, name: l.name, unit: l.unit, qty: delta.toString(), total: delta.mul(switchingCount).toString(), by: r?.by ?? null, urgent: r?.urgent ?? false, willReactivate: phasingOut.has(materialId) }] : [];
   });
   const removed = [];
   for (const [materialId, l] of oldLines) {
@@ -122,6 +124,8 @@ export async function releaseVersion(actor: SessionUser | null, draftId: string)
     if (!pre) throw new NotFoundError();
     if (pre.modelId) await tx.$queryRaw`SELECT id FROM "machine_models" WHERE id = ${pre.modelId} FOR UPDATE`;
     else await tx.$queryRaw`SELECT id FROM "materials" WHERE id = ${pre.materialId} FOR UPDATE`;
+    const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "bom_versions" WHERE id = ${draftId} FOR UPDATE`;
+    if (locked.length === 0) throw new NotFoundError();
     const draft = await tx.bomVersion.findUniqueOrThrow({ where: { id: draftId }, include: { lines: true } });
     if (draft.status !== "DRAFT") throw new ValidationError("not_draft", "Only a draft can be released");
     if (draft.lines.length === 0) throw new ValidationError("empty_bom", "Add at least one part before releasing");
@@ -134,6 +138,10 @@ export async function releaseVersion(actor: SessionUser | null, draftId: string)
       switched = (await tx.machine.updateMany({ where: switchingWhere(draft.modelId), data: { bomVersionId: draft.id } })).count;
     }
     const kept = new Set(draft.lines.map((l) => l.materialId));
+    const wasIn = new Set((old?.lines ?? []).map((l) => l.materialId));
+    const putBack = [...kept].filter((id) => !wasIn.has(id));
+    const reactivated = putBack.length === 0 ? [] : (await tx.material.findMany({ where: { id: { in: putBack }, status: "PHASING_OUT" }, select: { id: true } })).map((m) => m.id);
+    if (reactivated.length) await tx.material.updateMany({ where: { id: { in: reactivated } }, data: { status: "ACTIVE" } });
     const phasedOut: string[] = [];
     for (const l of old?.lines ?? []) {
       if (kept.has(l.materialId)) continue;
@@ -143,7 +151,7 @@ export async function releaseVersion(actor: SessionUser | null, draftId: string)
         if (r.count) phasedOut.push(l.materialId);
       }
     }
-    await audit(tx, { userId: admin.id, action: "update", entity: "bom_version", entityId: draft.id, after: { released: draft.versionNo, owner, switched, phasedOut } });
-    return { versionNo: draft.versionNo, switched, phasedOut };
+    await audit(tx, { userId: admin.id, action: "update", entity: "bom_version", entityId: draft.id, after: { released: draft.versionNo, owner, switched, phasedOut, reactivated } });
+    return { versionNo: draft.versionNo, switched, phasedOut, reactivated };
   });
 }
