@@ -1,0 +1,46 @@
+# TRIAL on one computer — not for the factory server (use docker-compose.prod.yml for that).
+#
+#   docker compose -f docker-compose.trial.yml up -d --build
+#
+# Then open http://localhost:3000 and log in as  admin / trial-password-1
+# Stop:  docker compose -f docker-compose.trial.yml down        (your trial data is kept)
+# Wipe:  docker compose -f docker-compose.trial.yml down -v     (deletes all trial data)
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mt
+      POSTGRES_PASSWORD: trial-only-password
+      POSTGRES_DB: machine_tracker
+    volumes: [trialdb:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mt -d machine_tracker"]
+      interval: 3s
+      retries: 30
+
+  app:
+    build: .
+    image: machine-tracker-trial
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://mt:trial-only-password@db:5432/machine_tracker
+      SESSION_SECRET: trial-only-not-secret
+      # Your time zone (affects "today", late machines and times shown). Examples: Asia/Kolkata, Europe/London, America/New_York
+      FACTORY_TZ: ${FACTORY_TZ:-UTC}
+      APP_BASE_URL: http://localhost:3000
+      ATTACHMENTS_DIR: /app/data/attachments
+      SEED_ADMIN_USERNAME: admin
+      SEED_ADMIN_PASSWORD: trial-password-1
+      SEED_COMPANY_NAME: Trial
+      # Set to 0 for an empty app without sample customers, orders and stock
+      DEMO_DATA: ${DEMO_DATA:-1}
+    volumes: [trialfiles:/app/data/attachments]
+    command: ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/seed.ts && if [ \"$$DEMO_DATA\" = \"1\" ]; then npx tsx prisma/demo-data.ts; fi && node server.js"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  trialdb:
+  trialfiles:
