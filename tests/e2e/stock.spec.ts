@@ -110,4 +110,24 @@ test("bin label sheet shows QR codes for materials", async ({ page }) => {
   await expect(page.locator(".label")).toHaveCount(2);
   await expect(page.locator(".label").first()).toContainText("BRG-6205");
 });
+
+test("admin imports a parts list: bad rows are listed, a good file imports", async ({ page }) => {
+  await login(page, "admin", "admin-password-1");
+  await page.goto("/materials/import");
+  const tpl = await page.request.get("/api/import/template/materials");
+  expect(tpl.status()).toBe(200);
+  expect(tpl.headers()["content-type"]).toContain("spreadsheetml");
+  await page.getByTestId("import-file").setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("part_no,name,stock_unit\nNEW-1,New part,pcs\nNEW-2,Bad unit,kgs\n") });
+  await page.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByTestId("import-report")).toContainText("3");
+  await expect(page.getByTestId("import-report")).toContainText("Unknown unit");
+  await page.getByTestId("import-file").setInputFiles({ name: "good.csv", mimeType: "text/csv", buffer: Buffer.from("part_no,name,stock_unit,opening_stock\nNEW-1,New part,pcs,5\nNEW-2,Grease,kg,2.5\n") });
+  await page.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByText("No problems found.")).toBeVisible();
+  await page.getByRole("button", { name: "Import 2 rows" }).click();
+  await expect(page.getByRole("status")).toHaveText("Imported: 2 new, 0 updated.");
+  await page.goto("/materials?q=NEW-");
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(page.locator("tbody tr", { hasText: "NEW-2" })).toContainText("2.5 kg");
+});
 });

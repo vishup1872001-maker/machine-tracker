@@ -413,5 +413,30 @@
         "reason_required": "Say why it is reversed."
       }
     }
+  },
+  "import": {
+    "title": "Import from Excel or CSV",
+    "kind": "What are you importing?",
+    "materials": "Materials (parts list)",
+    "suppliers": "Suppliers",
+    "help": "1. Download the template. 2. Fill it in (or paste your own list under the same headings). 3. Upload and check. Nothing is saved until you press Import, and nothing at all if any row has a problem. Import suppliers first if materials refer to them.",
+    "template": "Download template",
+    "file": "File (.xlsx or .csv)",
+    "check": "Check file",
+    "willCreate": "New",
+    "willUpdate": "Updated",
+    "row": "Row",
+    "problem": "Problem",
+    "ok": "No problems found.",
+    "apply": "Import {count} rows",
+    "done": "Imported: {create} new, {update} updated.",
+    "checking": "Checking…",
+    "errors": {
+      "import_file_type": "Upload an .xlsx or .csv file.",
+      "import_too_large": "File is larger than 5 MB.",
+      "import_too_many_rows": "At most 5,000 rows per file.",
+      "import_unreadable": "The file could not be read.",
+      "import_has_errors": "Fix the errors in the file first — nothing was imported."
+    }
   }
 }
