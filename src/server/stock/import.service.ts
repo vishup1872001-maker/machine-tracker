@@ -18,6 +18,14 @@ export const MAX_ROWS = 5000;
 export const MAX_BYTES = 5 * 1024 * 1024;
 
 export type ParsedRow = { row: number; values: Record<string, string> };
+/** Rows plus what the header row contained: only columns present in the file are ever written. */
+export type ParsedRows = ParsedRow[] & { columns: string[]; unknownHeaders: string[] };
+const REQUIRED: Record<ImportKind, string[]> = { materials: ["part_no", "name", "stock_unit"], suppliers: ["name"] };
+const COLUMN_OF: Record<string, string> = {
+  partNo: "part_no", name: "name", category: "category", stockUnit: "stock_unit", purchaseUnit: "purchase_unit", purchaseFactor: "purchase_factor",
+  binLocation: "bin_location", minStock: "min_stock", preferredSupplierId: "preferred_supplier", leadTimeDays: "lead_time_days", notes: "notes",
+  contactPerson: "contact_person", phone: "phone", email: "email", address: "address",
+};
 export type ImportReport = { create: number; update: number; errors: { row: number; message: string }[] };
 
 const Dec = Prisma.Decimal;
@@ -48,7 +56,7 @@ function cellText(v: ExcelJS.CellValue): string {
   return String(v).trim();
 }
 
-export async function parseImport(kind: ImportKind, file: { name: string; bytes: Buffer }): Promise<ParsedRow[]> {
+export async function parseImport(kind: ImportKind, file: { name: string; bytes: Buffer }): Promise<ParsedRows> {
   const ext = file.name.toLowerCase().split(".").pop();
   if (ext !== "xlsx" && ext !== "csv") throw new ValidationError("import_file_type", "Upload an .xlsx or .csv file");
   if (file.bytes.length > MAX_BYTES) throw new ValidationError("import_too_large", "File is larger than 5 MB");
@@ -56,14 +64,17 @@ export async function parseImport(kind: ImportKind, file: { name: string; bytes:
   let ws: ExcelJS.Worksheet | undefined;
   try {
     if (ext === "xlsx") { await wb.xlsx.load(file.bytes as unknown as ArrayBuffer); ws = wb.worksheets[0]; }
-    else ws = await wb.csv.read(Readable.from(file.bytes.toString("utf8")));
+    // map: keep every value as typed — no number/date conversion (part no. "00123" must stay "00123").
+    else ws = await wb.csv.read(Readable.from(file.bytes.toString("utf8")), { map: (v: unknown) => v } as never);
   } catch {
     throw new ValidationError("import_unreadable", "The file could not be read");
   }
   if (!ws) throw new ValidationError("import_unreadable", "The file has no sheet");
-  const header = (ws.getRow(1).values as unknown[]).map(normHeader);
+  const rawHeader = ws.getRow(1).values as unknown[];
+  const header = rawHeader.map(normHeader);
   const wanted = new Set<string>(columns(kind));
-  const rows: ParsedRow[] = [];
+  const unknownHeaders = rawHeader.filter((h, i) => i > 0 && normHeader(h) !== "" && !wanted.has(header[i])).map((h) => String(h).trim());
+  const rows = Object.assign([] as ParsedRow[], { columns: [...new Set(header.filter((h) => wanted.has(h)))], unknownHeaders });
   ws.eachRow({ includeEmpty: false }, (r, n) => {
     if (n === 1) return;
     const values: Record<string, string> = {};
@@ -75,10 +86,21 @@ export async function parseImport(kind: ImportKind, file: { name: string; bytes:
   return rows;
 }
 
-const firstIssue = (e: { issues: { path: PropertyKey[]; message: string }[] }) => {
-  const i = e.issues[0];
-  return `${String(i.path[0] ?? "")}: ${i.message}`.replace(/^: /, "");
-};
+/** Every problem in the row, named by the spreadsheet's own column headings. */
+const allIssues = (e: { issues: { path: PropertyKey[]; message: string }[] }) =>
+  e.issues.map((i) => { const f = String(i.path[0] ?? ""); return `${COLUMN_OF[f] ?? f}: ${i.message}`.replace(/^: /, ""); }).join("; ");
+
+function fileErrors(kind: ImportKind, rows: ParsedRow[]): ImportReport["errors"] {
+  const meta = rows as Partial<ParsedRows>;
+  const cols = meta.columns ?? [...new Set(rows.flatMap((r) => Object.keys(r.values)))];
+  const errs: ImportReport["errors"] = [];
+  for (const c of REQUIRED[kind]) if (!cols.includes(c)) errs.push({ row: 1, message: `Column "${c}" is missing` });
+  for (const h of meta.unknownHeaders ?? []) errs.push({ row: 1, message: `"${h}" is not a known column — use: ${columns(kind).join(", ")}` });
+  return errs;
+}
+
+/** Value for a field: the file's cell when the column is present, else the existing value (updates leave absent columns alone). */
+const pick = (v: Record<string, string>, col: string, existing: string | null | undefined) => (col in v ? v[col] : (existing ?? ""));
 
 type MaterialPlan = { row: number; data: ReturnType<typeof MaterialInput.parse>; existingId: string | null; opening: Prisma.Decimal | null };
 type SupplierPlan = { row: number; data: ReturnType<typeof SupplierInput.parse>; existingId: string | null };
@@ -86,25 +108,30 @@ type SupplierPlan = { row: number; data: ReturnType<typeof SupplierInput.parse>;
 async function planMaterials(rows: ParsedRow[]): Promise<{ plans: MaterialPlan[]; errors: ImportReport["errors"] }> {
   const errors: ImportReport["errors"] = [];
   const plans: MaterialPlan[] = [];
-  const existing = new Map((await prisma.material.findMany({ select: { id: true, partNo: true, stockUnit: true, status: true, _count: { select: { movements: true } } } })).map((m) => [m.partNo, m]));
+  const existing = new Map((await prisma.material.findMany({ include: { preferredSupplier: { select: { name: true } }, _count: { select: { movements: true } } } })).map((m) => [m.partNo, m]));
   const suppliers = new Map((await prisma.supplier.findMany({ where: { archived: false }, select: { id: true, name: true } })).map((s) => [s.name.trim().toLowerCase(), s.id]));
   const seen = new Map<string, number>();
   for (const { row, values: v } of rows) {
     const key = (v.part_no ?? "").trim().toUpperCase();
     if (key && seen.has(key)) { errors.push({ row, message: `Part no. ${key} appears twice in the file (rows ${seen.get(key)} and ${row})` }); continue; }
     if (key) seen.set(key, row);
-    let supplierId: string | null = null;
-    if (v.preferred_supplier) {
-      supplierId = suppliers.get(v.preferred_supplier.trim().toLowerCase()) ?? null;
-      if (!supplierId) { errors.push({ row, message: `Supplier "${v.preferred_supplier}" not found — import suppliers first` }); continue; }
-    }
     const old = existing.get(key);
+    let supplierId: string | null = old?.preferredSupplierId ?? null;
+    if ("preferred_supplier" in v) {
+      supplierId = null;
+      if (v.preferred_supplier) {
+        supplierId = suppliers.get(v.preferred_supplier.trim().toLowerCase()) ?? null;
+        if (!supplierId) { errors.push({ row, message: `preferred_supplier: "${v.preferred_supplier}" not found — import suppliers first` }); continue; }
+      }
+    }
     const parsed = MaterialInput.safeParse({
-      partNo: v.part_no ?? "", name: v.name ?? "", category: v.category, stockUnit: v.stock_unit ?? "", purchaseUnit: v.purchase_unit,
-      purchaseFactor: v.purchase_factor, binLocation: v.bin_location, minStock: v.min_stock || "0", preferredSupplierId: supplierId ?? "",
-      leadTimeDays: v.lead_time_days, notes: v.notes, status: old?.status ?? "ACTIVE",
+      partNo: v.part_no ?? "", name: pick(v, "name", old?.name), category: pick(v, "category", old?.category), stockUnit: pick(v, "stock_unit", old?.stockUnit),
+      purchaseUnit: pick(v, "purchase_unit", old?.purchaseUnit), purchaseFactor: pick(v, "purchase_factor", old?.purchaseFactor?.toString()),
+      binLocation: pick(v, "bin_location", old?.binLocation), minStock: pick(v, "min_stock", old?.minStock.toString()) || "0",
+      preferredSupplierId: supplierId ?? "", leadTimeDays: pick(v, "lead_time_days", old?.leadTimeDays?.toString()), notes: pick(v, "notes", old?.notes),
+      status: old?.status ?? "ACTIVE",
     });
-    if (!parsed.success) { errors.push({ row, message: firstIssue(parsed.error) }); continue; }
+    if (!parsed.success) { errors.push({ row, message: allIssues(parsed.error) }); continue; }
     if (old && old.stockUnit !== parsed.data.stockUnit && old._count.movements > 0) {
       errors.push({ row, message: `stock_unit: can't change ${old.stockUnit} → ${parsed.data.stockUnit} once stock has moved` }); continue;
     }
@@ -125,23 +152,27 @@ async function planMaterials(rows: ParsedRow[]): Promise<{ plans: MaterialPlan[]
 async function planSuppliers(rows: ParsedRow[]): Promise<{ plans: SupplierPlan[]; errors: ImportReport["errors"] }> {
   const errors: ImportReport["errors"] = [];
   const plans: SupplierPlan[] = [];
-  const existing = new Map((await prisma.supplier.findMany({ select: { id: true, name: true } })).map((s) => [s.name.trim().toLowerCase(), s.id]));
+  const existing = new Map((await prisma.supplier.findMany()).map((s) => [s.name.trim().toLowerCase(), s]));
   const seen = new Map<string, number>();
   for (const { row, values: v } of rows) {
     const key = (v.name ?? "").trim().toLowerCase();
     if (key && seen.has(key)) { errors.push({ row, message: `Supplier ${v.name} appears twice in the file (rows ${seen.get(key)} and ${row})` }); continue; }
     if (key) seen.set(key, row);
+    const old = existing.get(key);
     const parsed = SupplierInput.safeParse({
-      name: v.name ?? "", contactPerson: v.contact_person, phone: v.phone, email: v.email, address: v.address, leadTimeDays: v.lead_time_days ?? "", notes: v.notes,
+      name: v.name ?? "", contactPerson: pick(v, "contact_person", old?.contactPerson), phone: pick(v, "phone", old?.phone), email: pick(v, "email", old?.email),
+      address: pick(v, "address", old?.address), leadTimeDays: pick(v, "lead_time_days", old?.leadTimeDays?.toString()), notes: pick(v, "notes", old?.notes),
     });
-    if (!parsed.success) { errors.push({ row, message: firstIssue(parsed.error) }); continue; }
-    plans.push({ row, data: parsed.data, existingId: existing.get(key) ?? null });
+    if (!parsed.success) { errors.push({ row, message: allIssues(parsed.error) }); continue; }
+    plans.push({ row, data: parsed.data, existingId: old?.id ?? null });
   }
   return { plans, errors };
 }
 
 export async function checkImport(actor: SessionUser | null, kind: ImportKind, rows: ParsedRow[]): Promise<ImportReport> {
   requireRole(actor, "ADMIN");
+  const fileLevel = fileErrors(kind, rows);
+  if (fileLevel.length > 0) return { create: 0, update: 0, errors: fileLevel };
   const { plans, errors } = kind === "materials" ? await planMaterials(rows) : await planSuppliers(rows);
   return {
     create: plans.filter((p) => !p.existingId).length,

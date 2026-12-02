@@ -112,4 +112,49 @@ describe("materials import", () => {
     const big = await xlsx([H, ...Array.from({ length: 5001 }, (_, i) => row({ part_no: `P${i}`, name: "x", stock_unit: "pcs" }))]);
     await expect(parseImport("materials", big)).rejects.toMatchObject({ code: "import_too_many_rows" });
   });
+
+  it("re-importing a sheet with fewer columns leaves the missing details unchanged", async () => {
+    const admin = await makeUser("ADMIN");
+    await makeSupplier("Gupta Cables");
+    await applyImport(admin, "materials", await parseImport("materials", await xlsx([H,
+      row({ part_no: "CAB-4C", name: "Cable", category: "Electrical", stock_unit: "m", purchase_unit: "roll", purchase_factor: 100, bin_location: "R2-B3", preferred_supplier: "Gupta Cables", notes: "keep me" }),
+    ])));
+    const partial = await parseImport("materials", { name: "p.csv", bytes: Buffer.from("part_no,name,stock_unit,min_stock\nCAB-4C,Cable 4-core,m,60\n") });
+    expect(await checkImport(admin, "materials", partial)).toMatchObject({ update: 1, errors: [] });
+    await applyImport(admin, "materials", partial);
+    const m = await prisma.material.findUniqueOrThrow({ where: { partNo: "CAB-4C" }, include: { preferredSupplier: true } });
+    expect(m).toMatchObject({ name: "Cable 4-core", category: "Electrical", purchaseUnit: "roll", binLocation: "R2-B3", notes: "keep me" });
+    expect(m.purchaseFactor?.toString()).toBe("100");
+    expect(m.minStock.toString()).toBe("60");
+    expect(m.preferredSupplier?.name).toBe("Gupta Cables");
+  });
+
+  it("unknown headers and missing required columns are file-level errors", async () => {
+    const admin = await makeUser("ADMIN");
+    const rows = await parseImport("materials", { name: "p.csv", bytes: Buffer.from("part_no,name,Bin\nX-1,Thing,R1\n") });
+    const r = await checkImport(admin, "materials", rows);
+    expect(r.errors).toEqual(expect.arrayContaining([
+      { row: 1, message: expect.stringMatching(/stock_unit.*missing/i) },
+      { row: 1, message: expect.stringMatching(/"Bin".*not a known column/i) },
+    ]));
+  });
+
+  it("CSV keeps values as typed: part no. 00123 stays 00123, 1E5 stays text", async () => {
+    const admin = await makeUser("ADMIN");
+    const rows = await parseImport("materials", { name: "p.csv", bytes: Buffer.from("part_no,name,stock_unit\n00123,Leading zero,pcs\n1E5,Odd code,pcs\n") });
+    expect(rows.map((r) => r.values.part_no)).toEqual(["00123", "1E5"]);
+    await applyImport(admin, "materials", rows);
+    expect(await prisma.material.findUnique({ where: { partNo: "00123" } })).not.toBeNull();
+  });
+
+  it("a row with several problems lists them all, using the sheet's column names", async () => {
+    const admin = await makeUser("ADMIN");
+    const rows = await parseImport("materials", await xlsx([H, row({ part_no: "Z-1", name: "", stock_unit: "kgs", min_stock: -1 })]));
+    const [e] = (await checkImport(admin, "materials", rows)).errors;
+    expect(e.row).toBe(2);
+    expect(e.message).toMatch(/name/);
+    expect(e.message).toMatch(/stock_unit/);
+    expect(e.message).toMatch(/min_stock/);
+    expect(e.message).not.toMatch(/minStock|stockUnit/);
+  });
 });
