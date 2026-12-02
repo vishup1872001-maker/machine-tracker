@@ -34,11 +34,11 @@ async function withMaterialLock<T>(materialId: string, fn: (tx: Tx, m: { id: str
   });
 }
 
-function insufficient(have: Decimal, unit: string): ValidationError {
+export function insufficient(have: Decimal, unit: string): ValidationError {
   return new ValidationError("insufficient_stock", `Only ${formatQty(have.toString())} ${unit} in stock — receive it first, or count the bin`);
 }
 
-async function assertPerson(tx: Tx, personId: string | undefined | null, required: boolean): Promise<string | null> {
+export async function assertPerson(tx: Tx, personId: string | undefined | null, required: boolean): Promise<string | null> {
   if (!personId) {
     if (required) throw new ValidationError("person_required", "Choose who took it");
     return null;
@@ -53,7 +53,7 @@ function machineRequired(): ValidationError {
   return new ValidationError("machine_required", "Choose the machine");
 }
 
-async function assertMachineOpen(tx: Tx, machineId: string) {
+export async function assertMachineOpen(tx: Tx, machineId: string) {
   if (!machineId) throw machineRequired();
   const mc = await tx.machine.findUnique({ where: { id: machineId }, include: { order: { select: { status: true } } } });
   if (!mc) throw machineRequired();
@@ -61,7 +61,7 @@ async function assertMachineOpen(tx: Tx, machineId: string) {
   if (mc.dispatchedAt) throw new ValidationError("machine_dispatched", "This machine has already been dispatched");
 }
 
-async function record(tx: Tx, user: SessionUser, data: Omit<Prisma.StockMovementUncheckedCreateInput, "userId">) {
+export async function record(tx: Tx, user: SessionUser, data: Omit<Prisma.StockMovementUncheckedCreateInput, "userId">) {
   const mv = await tx.stockMovement.create({ data: { ...data, userId: user.id } });
   await audit(tx, { userId: user.id, action: "create", entity: "stock_movement", entityId: mv.id, after: mv });
   return mv;
@@ -157,6 +157,7 @@ export async function reverseMovement(actor: SessionUser | null, input: { moveme
   const original = await prisma.stockMovement.findUnique({ where: { id: input.movementId } });
   if (!original) throw new NotFoundError();
   if (original.reversalOfId) throw new ValidationError("cannot_reverse_reversal", "A reversal can't be reversed");
+  if (original.buildJobId) throw new ValidationError("build_movement", "Build entries can't be reversed — return leftovers to the build, or cancel it");
   return withMaterialLock(original.materialId, async (tx, m) => {
     if (await tx.stockMovement.findUnique({ where: { reversalOfId: original.id } })) throw new ValidationError("already_reversed", "Already reversed");
     const qty = new Dec(original.qty).neg();
@@ -222,3 +223,8 @@ export async function listMovements(materialId: string, opts: { take?: number; p
   }));
 }
 
+
+/** Locks several material rows in a fixed (id) order, so concurrent multi-material changes can't deadlock. */
+export async function lockMaterials(tx: Tx, ids: string[]): Promise<void> {
+  for (const id of [...new Set(ids)].sort()) await tx.$queryRaw`SELECT id FROM "materials" WHERE id = ${id} FOR UPDATE`;
+}
