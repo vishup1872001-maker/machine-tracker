@@ -17,6 +17,11 @@ async function linesOf(versionId: string | null): Promise<Map<string, { qty: Dec
   return new Map(lines.map((l) => [l.materialId, { qty: new Dec(l.qty), partNo: l.material.partNo, name: l.material.name, unit: l.material.stockUnit }]));
 }
 
+async function materialInfo(id: string): Promise<{ partNo: string; name: string; unit: string }> {
+  const x = await prisma.material.findUniqueOrThrow({ where: { id }, select: { partNo: true, name: true, stockUnit: true } });
+  return { partNo: x.partNo, name: x.name, unit: x.stockUnit };
+}
+
 /** Machines a model release applies to: not dispatched, order still open (design §15.1). */
 const switchingWhere = (modelId: string) => ({ modelId, dispatchedAt: null, order: { status: "OPEN" as const } });
 
@@ -72,8 +77,7 @@ export async function previewRelease(actor: SessionUser | null, draftId: string)
       for (const [materialId, q] of held) {
         const need = newLines.get(materialId)?.qty ?? new Dec(0);
         if (q.gt(need)) {
-          const known = oldLines.get(materialId) ?? newLines.get(materialId);
-          const mat = known ?? (await prisma.material.findUniqueOrThrow({ where: { id: materialId } }).then((x) => ({ partNo: x.partNo, name: x.name, unit: x.stockUnit })));
+          const mat: { partNo: string; name: string; unit: string } = oldLines.get(materialId) ?? newLines.get(materialId) ?? (await materialInfo(materialId));
           returnToStore.push({ materialId, partNo: mat.partNo, name: mat.name, unit: mat.unit, qty: q.minus(need).toString() });
         }
       }
