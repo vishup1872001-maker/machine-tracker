@@ -49,9 +49,14 @@ async function assertPerson(tx: Tx, personId: string | undefined | null, require
   return p.id;
 }
 
+function machineRequired(): ValidationError {
+  return new ValidationError("machine_required", "Choose the machine");
+}
+
 async function assertMachineOpen(tx: Tx, machineId: string) {
+  if (!machineId) throw machineRequired();
   const mc = await tx.machine.findUnique({ where: { id: machineId }, include: { order: { select: { status: true } } } });
-  if (!mc) throw new ValidationError("machine_not_found");
+  if (!mc) throw machineRequired();
   if (mc.order.status === "CANCELLED") throw new ValidationError("order_cancelled", "This order is cancelled");
   if (mc.dispatchedAt) throw new ValidationError("machine_dispatched", "This machine has already been dispatched");
 }
@@ -73,7 +78,9 @@ export async function receiveStock(actor: SessionUser | null, input: { materialI
     assertQtyForUnit(entered, input.unit);
     const qty = toStockQty(entered, input.unit, m);
     assertQtyForUnit(qty, m.stockUnit);
-    if (input.supplierId && !(await tx.supplier.findUnique({ where: { id: input.supplierId } }))) throw new ValidationError("supplier_not_found");
+    if (input.supplierId && !(await tx.supplier.findUnique({ where: { id: input.supplierId } }))) {
+      throw new ValidationError("supplier_not_found", "That supplier no longer exists — pick another");
+    }
     return record(tx, user, {
       materialId: m.id, type: "RECEIPT", qty, enteredQty: entered, enteredUnit: input.unit,
       supplierId: input.supplierId || null, reference: reasonOf(input.reference), reason: reasonOf(input.note),
@@ -105,6 +112,7 @@ export async function returnStock(actor: SessionUser | null, input: { materialId
   return withMaterialLock(input.materialId, async (tx, m) => {
     const qty = parseQty(input.qty);
     assertQtyForUnit(qty, m.stockUnit);
+    if (!input.machineId || !(await tx.machine.findUnique({ where: { id: input.machineId }, select: { id: true } }))) throw machineRequired();
     const personId = await assertPerson(tx, input.personId, true);
     const issued = await netIssued(tx, m.id, input.machineId);
     if (issued.lt(qty)) throw new ValidationError("return_exceeds_issued", `Only ${formatQty(issued.toString())} ${m.stockUnit} was issued to this machine`);

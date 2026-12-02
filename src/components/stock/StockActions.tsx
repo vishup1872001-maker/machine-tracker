@@ -24,10 +24,10 @@ function Done({ state }: { state: StockResult }) {
   return state.ok && state.data ? <p role="status" className="font-medium text-green-700">{state.data.done}</p> : null;
 }
 
-function Select({ name, label, value, onChange, options, placeholder }: { name: string; label: string; value: string; onChange: (e: { target: { value: string } }) => void; options: Opt[]; placeholder: string }) {
+function Select({ name, label, value, onChange, options, placeholder, required }: { name: string; label: string; value: string; onChange: (e: { target: { value: string } }) => void; options: Opt[]; placeholder: string; required?: boolean }) {
   return (
     <label className="block"><span className="text-sm">{label}</span>
-      <select name={name} value={value} onChange={onChange} className="input">
+      <select name={name} value={value} onChange={onChange} required={required} className="input">
         <option value="">{placeholder}</option>
         {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
       </select>
@@ -74,7 +74,7 @@ function MoveForm(p: Props & { kind: "issue" | "return" }) {
     <form action={action} data-testid={`${p.kind}-form`} className="space-y-2">
       <input type="hidden" name="materialId" value={p.materialId} />
       <label className="block"><span className="text-sm">{t("qty")} ({p.stockUnit})</span><input name="qty" inputMode="decimal" required value={qty} onChange={setQty} className="input text-lg" /></label>
-      <Select name="machineId" label={t("machine")} value={machineId} onChange={setMachineId} options={machines} placeholder={t("pickMachine")} />
+      <Select name="machineId" label={t("machine")} value={machineId} onChange={setMachineId} options={machines} placeholder={t("pickMachine")} required />
       <Select name="personId" label={p.kind === "issue" ? t("takenBy") : t("returnedBy")} value={personId} onChange={setPersonId} options={p.people} placeholder={t("pickPerson")} />
       <button className="btn-primary w-full min-h-14 text-lg" disabled={pending}>{p.kind === "issue" ? t("issue") : t("return")}</button>
       <Done state={state} /><FormError r={state} ns={p.kind === "issue" ? "stock.issueForm" : "stock.returnForm"} />

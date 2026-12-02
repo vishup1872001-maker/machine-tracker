@@ -103,6 +103,19 @@ describe("issue / return", () => {
     expect(await stock(cable.id)).toBe("10");
   });
 
+  it("a missing machine or supplier gives a plain message, not a code", async () => {
+    const { store, ramesh, cable } = await setup();
+    await receiveStock(store, { materialId: cable.id, qty: "10", unit: "m" });
+    await expect(issueStock(store, { materialId: cable.id, machineId: "", personId: ramesh.id, qty: "1" }))
+      .rejects.toMatchObject({ code: "machine_required", message: "Choose the machine" });
+    await expect(returnStock(store, { materialId: cable.id, machineId: "", personId: ramesh.id, qty: "1" }))
+      .rejects.toMatchObject({ code: "machine_required", message: "Choose the machine" });
+    await expect(issueStock(store, { materialId: cable.id, machineId: "nope", personId: ramesh.id, qty: "1" }))
+      .rejects.toMatchObject({ code: "machine_required", message: "Choose the machine" });
+    await expect(receiveStock(store, { materialId: cable.id, qty: "1", unit: "m", supplierId: "nope" }))
+      .rejects.toMatchObject({ code: "supplier_not_found", message: "That supplier no longer exists — pick another" });
+  });
+
   it("no issues to dispatched machines or cancelled orders", async () => {
     const { admin, store, ramesh, cable, order, m1, m2 } = await setup();
     await receiveStock(store, { materialId: cable.id, qty: "10", unit: "m" });

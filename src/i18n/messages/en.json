@@ -389,13 +389,15 @@
     "issueForm": {
       "errors": {
         "person_required": "Choose who took it.",
-        "person_inactive": "That person is switched off."
+        "person_inactive": "That person is switched off.",
+        "machine_required": "Choose the machine."
       }
     },
     "returnForm": {
       "errors": {
         "person_required": "Choose who returned it.",
-        "person_inactive": "That person is switched off."
+        "person_inactive": "That person is switched off.",
+        "machine_required": "Choose the machine."
       }
     },
     "countForm": {
@@ -411,6 +413,11 @@
     "reverseForm": {
       "errors": {
         "reason_required": "Say why it is reversed."
+      }
+    },
+    "receiveForm": {
+      "errors": {
+        "supplier_not_found": "That supplier no longer exists — pick another."
       }
     }
   },
