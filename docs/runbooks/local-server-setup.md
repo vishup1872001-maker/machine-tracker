@@ -58,6 +58,10 @@ On first start the app applies database migrations, creates the default stages a
 3. **Settings → Stages**: rename/reorder stages to match the shop.
 4. **Machine models**: add each model with its standard build days.
 5. Add customers and orders; on each order use **Print QR labels** and stick one on each machine.
+6. **Settings → People**: add everyone who takes or returns material (fitters, helpers) — they don't need a login.
+7. **Suppliers → Materials → Import from Excel**: download each template, fill it in (or paste your list under the same headings), upload, check, import. Import **suppliers first**. Use the `opening_stock` column for what is on the shelf today.
+8. **Materials → Print bin labels** and stick one on each bin/rack.
+9. Do an **opening count** of every bin with the phone (**Count**) so the system starts from the real shelf quantities. Store staff: see `store-guide.md`.
 
 ## 6. Verify (tick every line)
 
