@@ -61,7 +61,8 @@ On first start the app applies database migrations, creates the default stages a
 6. **Settings → People**: add everyone who takes or returns material (fitters, helpers) — they don't need a login.
 7. **Suppliers → Materials → Import from Excel**: download each template, fill it in (or paste your list under the same headings), upload, check, import. Import **suppliers first**. Use the `opening_stock` column for what is on the shelf today.
 8. **Materials → Print bin labels** and stick one on each bin/rack.
-9. Do an **opening count** of every bin with the phone (**Count**) so the system starts from the real shelf quantities. Store staff: see `store-guide.md`.
+9. **Parts lists:** for each in-house unit (e.g. base frame), open it under **Materials** (type *Made in-house*, with its build days) → **New draft** → add its parts → **Preview release** → **Release**. Then do the same for each **Machine model**. Every open machine switches to the released list; **Buying** then shows what to build and buy, and by when.
+10. Do an **opening count** of every bin with the phone (**Count**) so the system starts from the real shelf quantities. Store staff: see `store-guide.md`.
 
 ## 6. Verify (tick every line)
 
