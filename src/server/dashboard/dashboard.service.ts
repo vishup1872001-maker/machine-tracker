@@ -3,12 +3,15 @@ import { requireRole } from "@/server/auth/guard";
 import type { SessionUser } from "@/server/auth/session";
 import { DAY_MS, toDateOnly } from "@/server/dates";
 import { daysLate } from "@/server/machines/late";
+import { listMaterials } from "@/server/materials/materials.service";
 
 export type Dashboard = {
   perStage: { stageId: string; name: string; count: number }[];
   late: { machineId: string; serialNo: string; orderId: string; customerName: string; targetDispatchDate: string; daysLate: number; stageName: string }[];
   dueThisWeek: number;
   openOrders: number;
+  lowStock: { materialId: string; partNo: string; name: string; onHand: string; minStock: string; stockUnit: string }[];
+  lowStockCount: number;
 };
 
 /** `today` is the factory's calendar date (UTC-midnight Date). */
@@ -45,5 +48,7 @@ export async function getDashboard(actor: SessionUser | null, today: Date): Prom
     prisma.machine.count({ where: { dispatchedAt: null, targetDispatchDate: { gte: today, lt: new Date(today.getTime() + 7 * DAY_MS) }, order: { status: { not: "CANCELLED" } } } }),
     prisma.order.count({ where: { status: "OPEN" } }),
   ]);
-  return { perStage, late, dueThisWeek, openOrders };
+  const low = await listMaterials(actor, { lowOnly: true });
+  const lowStock = low.slice(0, 20).map((m) => ({ materialId: m.id, partNo: m.partNo, name: m.name, onHand: m.onHand, minStock: m.minStock, stockUnit: m.stockUnit }));
+  return { perStage, late, dueThisWeek, openOrders, lowStock, lowStockCount: low.length };
 }

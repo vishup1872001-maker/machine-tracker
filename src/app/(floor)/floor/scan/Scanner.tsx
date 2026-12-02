@@ -20,10 +20,10 @@ export function Scanner() {
         const controls = await reader.decodeFromConstraints({ video: { facingMode: "environment" } }, video.current!, (result) => {
           if (!result || done) return;
           const text = result.getText();
-          const match = /\/m\/([^/?#]+)/.exec(text);
+          const match = /\/(m|b)\/([^/?#]+)/.exec(text);
           done = true;
           controls.stop();
-          router.push(match ? `/m/${match[1]}` : `/m/${encodeURIComponent(text.trim())}`);
+          router.push(match ? `/${match[1]}/${match[2]}` : `/m/${encodeURIComponent(text.trim())}`);
         });
         stop = () => controls.stop();
       } catch {

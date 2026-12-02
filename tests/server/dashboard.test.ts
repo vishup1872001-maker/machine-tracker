@@ -46,6 +46,20 @@ describe("getDashboard", () => {
     expect(dash.openOrders).toBe(1);
   });
 
+  it("lists active materials below minimum (not at minimum)", async () => {
+    const { admin } = await fixture();
+    const { makeMaterial } = await import("../helpers/factories");
+    const low = await makeMaterial({ partNo: "BRG-6205", stockUnit: "pcs", purchaseUnit: null, purchaseFactor: null, minStock: "10" });
+    const atMin = await makeMaterial({ partNo: "BLT-M10", stockUnit: "pcs", purchaseUnit: null, purchaseFactor: null, minStock: "5" });
+    await prisma.stockMovement.createMany({ data: [
+      { materialId: low.id, qty: "4", type: "RECEIPT", userId: admin.id },
+      { materialId: atMin.id, qty: "5", type: "RECEIPT", userId: admin.id },
+    ] });
+    const dash = await getDashboard(admin, TODAY);
+    expect(dash.lowStockCount).toBe(1);
+    expect(dash.lowStock).toEqual([expect.objectContaining({ partNo: "BRG-6205", onHand: "4", minStock: "10", stockUnit: "pcs" })]);
+  });
+
   it("ADMIN only", async () => {
     await expect(getDashboard(await makeUser("STORE"), TODAY)).rejects.toMatchObject({ status: 403 });
   });

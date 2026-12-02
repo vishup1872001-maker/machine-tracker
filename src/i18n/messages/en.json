@@ -199,7 +199,10 @@
     "lateTitle": "Late machines (not dispatched by target date)",
     "noneLate": "Nothing is late.",
     "machinesCount": "{count, plural, one {# machine} other {# machines}}",
-    "empty": "No machines in production yet."
+    "empty": "No machines in production yet.",
+    "lowStock": "Low stock (below minimum)",
+    "lowStockTile": "Materials below minimum",
+    "noneLow": "Nothing is below minimum."
   },
   "attachments": {
     "title": "Photos & files",
@@ -232,12 +235,15 @@
     "model": "Model",
     "stage": "Stage",
     "noteOptional": "Note (optional)",
-    "moved": "Moved to {stage}."
+    "moved": "Moved to {stage}.",
+    "notFoundBin": "No material with part no. \"{partNo}\"."
   },
   "labels": {
     "title": "QR labels — {orderNo}",
     "print": "Print",
-    "help": "A4 sheet, 8 labels per page. Stick one on each machine."
+    "help": "A4 sheet, 8 labels per page. Stick one on each machine.",
+    "binTitle": "Bin labels",
+    "binHelp": "A4 sheet, 8 labels per page. Stick one on each bin or rack."
   },
   "backup": {
     "title": "Backups",
@@ -319,6 +325,93 @@
       "unit_locked": "The stock unit can't change once stock has moved.",
       "supplier_archived": "That supplier is archived.",
       "supplier_not_found": "Supplier not found."
+    }
+  },
+  "stock": {
+    "title": "Stock",
+    "onHand": "On hand",
+    "bin": "Bin",
+    "receive": "Receive",
+    "issue": "Issue",
+    "return": "Return",
+    "count": "Count",
+    "scrap": "Scrap",
+    "qty": "Quantity",
+    "unit": "Unit",
+    "supplier": "Supplier (optional)",
+    "noSupplier": "—",
+    "reference": "Invoice / challan no.",
+    "note": "Note",
+    "machine": "Machine",
+    "pickMachine": "Choose machine…",
+    "takenBy": "Taken by",
+    "returnedBy": "Returned by",
+    "reportedBy": "Reported by (optional)",
+    "pickPerson": "Choose person…",
+    "counted": "Counted quantity",
+    "reason": "Reason",
+    "saveCount": "Save count",
+    "lastCounted": "Last counted",
+    "never": "never",
+    "readOnly": "View only — ask the store to issue or receive.",
+    "search": "Search part no., name or bin",
+    "lowOnly": "Low stock only",
+    "empty": "No materials found.",
+    "history": "History",
+    "filter": "Filter",
+    "allPeople": "All people",
+    "reverse": "Reverse",
+    "reversed": "Reversed",
+    "reversal": "Reversal",
+    "enteredBy": "entered by",
+    "partsIssued": "Parts issued",
+    "noParts": "No parts issued yet.",
+    "lowStock": "Low stock",
+    "scan": "Scan",
+    "noReturnable": "Nothing of this material is out on an open machine.",
+    "noMachines": "No open machines.",
+    "types": {
+      "RECEIPT": "Received",
+      "ISSUE": "Issued",
+      "RETURN": "Returned",
+      "ADJUST": "Count",
+      "SCRAP": "Scrapped"
+    },
+    "done": {
+      "receive": "Done: +{qty} {unit} received.",
+      "issue": "Done: −{qty} {unit} to {serial}, taken by {person}.",
+      "return": "Done: +{qty} {unit} returned from {serial} by {person}.",
+      "count": "Done: count saved ({diff} {unit}).",
+      "countSame": "Done: count saved (no difference).",
+      "scrap": "Done: −{qty} {unit} scrapped.",
+      "reverse": "Done: reversed."
+    },
+    "issueForm": {
+      "errors": {
+        "person_required": "Choose who took it.",
+        "person_inactive": "That person is switched off."
+      }
+    },
+    "returnForm": {
+      "errors": {
+        "person_required": "Choose who returned it.",
+        "person_inactive": "That person is switched off."
+      }
+    },
+    "countForm": {
+      "errors": {
+        "reason_required": "Say why the count is different."
+      }
+    },
+    "scrapForm": {
+      "errors": {
+        "reason_required": "Say why it is scrapped."
+      }
+    },
+    "reverseForm": {
+      "errors": {
+        "reason_required": "Say why it is reversed."
+      }
     }
   }
 }

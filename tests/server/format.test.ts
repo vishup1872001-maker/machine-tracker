@@ -34,3 +34,12 @@ describe("formatQty", () => {
     expect(formatQty("10")).toBe("10");
   });
 });
+
+import { onHandText } from "@/server/stock/stock-view";
+
+describe("onHandText", () => {
+  it("shows the purchase-unit equivalent when there is one", () => {
+    expect(onHandText("287.5", "m", "roll", "100")).toBe("287.5 m (= 2.875 roll)");
+    expect(onHandText("4", "pcs", null, null)).toBe("4 pcs");
+  });
+});

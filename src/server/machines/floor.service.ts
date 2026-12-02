@@ -59,3 +59,14 @@ export async function getFloorMachine(actor: SessionUser | null, id: string) {
 export function findMachineBySerial(serial: string) {
   return prisma.machine.findFirst({ where: { serialNo: { equals: serial.trim(), mode: "insensitive" } }, select: { id: true, orderId: true } });
 }
+
+/** Machines that can receive parts: not dispatched, order not cancelled. */
+export async function listOpenMachines(actor: SessionUser | null) {
+  requireRole(actor, "ADMIN", "STORE", "SHOP_FLOOR");
+  const rows = await prisma.machine.findMany({
+    where: { dispatchedAt: null, order: { status: { not: "CANCELLED" } } },
+    select: { id: true, serialNo: true, order: { select: { customer: { select: { name: true } } } } },
+    orderBy: { serialNo: "asc" },
+  });
+  return rows.map((m) => ({ id: m.id, label: `${m.serialNo} — ${m.order.customer.name}` }));
+}

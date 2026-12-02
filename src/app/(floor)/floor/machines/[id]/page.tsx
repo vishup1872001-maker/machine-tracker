@@ -5,12 +5,13 @@ import { pageUser } from "@/server/auth/current";
 import { getFloorMachine } from "@/server/machines/floor.service";
 import { listAttachments } from "@/server/attachments/attachments.service";
 import { NotFoundError } from "@/server/errors";
-import { formatDate, formatTimestamp } from "@/lib/format";
+import { formatDate, formatTimestamp, formatQty } from "@/lib/format";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { AttachmentList } from "@/components/AttachmentList";
 import { MoveButton } from "./MoveButton";
 import { AdminStageForm } from "./AdminStageForm";
 import { listStages } from "@/server/machines/stages.service";
+import { issuedToMachine } from "@/server/stock/stock.service";
 
 export default async function FloorMachinePage(props: PageProps<"/floor/machines/[id]">) {
   const user = await pageUser("ADMIN", "STORE", "SHOP_FLOOR");
@@ -20,6 +21,8 @@ export default async function FloorMachinePage(props: PageProps<"/floor/machines
   const ta = await getTranslations("attachments");
   const m = await getFloorMachine(user, id).catch((e) => { if (e instanceof NotFoundError) notFound(); throw e; });
   const files = await listAttachments(user, "MACHINE", m.id);
+  const parts = await issuedToMachine(m.id);
+  const ts = await getTranslations("stock");
   const canMove = user.role === "ADMIN" || user.role === "SHOP_FLOOR";
   return (
     <div className="space-y-4">
@@ -38,6 +41,19 @@ export default async function FloorMachinePage(props: PageProps<"/floor/machines
         <AdminStageForm key={m.currentStage.id} machineId={m.id} fromStageId={m.currentStage.id}
           stages={(await listStages()).filter((s) => s.active && s.id !== m.currentStage.id).map((s) => ({ id: s.id, name: s.name }))} />
       )}
+      <section data-testid="parts-issued">
+        <h2 className="mb-1 font-semibold">{ts("partsIssued")}</h2>
+        {parts.length === 0 ? <p className="text-sm text-slate-500">{ts("noParts")}</p> : (
+          <ul className="divide-y divide-slate-100 rounded border border-slate-200 bg-white text-sm">
+            {parts.map((p) => (
+              <li key={p.materialId} className="flex gap-2 px-3 py-2">
+                <span className="font-mono">{p.partNo}</span><span className="truncate text-slate-600">{p.name}</span>
+                <span className="ml-auto whitespace-nowrap tabular-nums">{formatQty(p.qty)} {p.stockUnit}{p.takenBy.length > 0 && ` · ${p.takenBy.join(", ")}`}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <section className="space-y-2">
         <h2 className="font-semibold">{ta("title")}</h2>
         <PhotoUpload ownerType="MACHINE" ownerId={m.id} big />

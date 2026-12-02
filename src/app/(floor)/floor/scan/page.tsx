@@ -6,12 +6,15 @@ import { Scanner } from "./Scanner";
 export default async function ScanPage(props: PageProps<"/floor/scan">) {
   await pageUser("ADMIN", "STORE", "SHOP_FLOOR");
   const t = await getTranslations("floor");
-  const notFound = (await props.searchParams).notfound;
+  const sp = await props.searchParams;
+  const notFound = sp.notfound;
+  const notFoundBin = sp.notfoundbin;
   return (
     <div className="space-y-4">
       <Link href="/floor" className="text-blue-700">{t("back")}</Link>
       <h1 className="text-lg font-semibold">{t("scanTitle")}</h1>
       {typeof notFound === "string" && <p role="alert" className="rounded bg-red-50 p-3 text-red-800">{t("notFound", { serial: notFound })}</p>}
+      {typeof notFoundBin === "string" && <p role="alert" className="rounded bg-red-50 p-3 text-red-800">{t("notFoundBin", { partNo: notFoundBin })}</p>}
       <p className="text-sm text-slate-600">{t("scanHelp")}</p>
       <Scanner />
       <form action="/floor/go" className="flex gap-2">
