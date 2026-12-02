@@ -1,0 +1,12 @@
+# Default: real certificate via Cloudflare DNS challenge (design §8.2 "Preferred").
+# Needs APP_DOMAIN and CLOUDFLARE_API_TOKEN (DNS edit, this zone only) in .env.
+{$APP_DOMAIN} {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+	encode gzip
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy app:3000
+}

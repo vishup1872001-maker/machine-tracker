@@ -1,0 +1,11 @@
+# Fallback (design §8.2): Caddy's own certificate authority. Works with no domain and no internet,
+# but each phone must install Caddy's root certificate once (see docs/runbooks/local-server-setup.md).
+# Use it with:  CADDYFILE=./Caddyfile.internal docker compose -f docker-compose.prod.yml up -d
+{$APP_DOMAIN} {
+	tls internal
+	encode gzip
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy app:3000
+}

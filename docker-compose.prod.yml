@@ -1,0 +1,76 @@
+# Factory server. Start:  docker compose -f docker-compose.prod.yml up -d --build
+# Remote access (optional): add  --profile remote
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: machine_tracker
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mt -d machine_tracker"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://mt:${POSTGRES_PASSWORD}@db:5432/machine_tracker
+      ATTACHMENTS_DIR: /app/data/attachments
+      APP_BASE_URL: https://${APP_DOMAIN:?set APP_DOMAIN in .env}
+      BACKUP_DIR: /backups
+    volumes:
+      - ./data/attachments:/app/data/attachments
+      - ${BACKUP_HOST_DIR:-./backups}:/backups:ro
+    command: ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/seed.ts && node server.js"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  caddy:
+    build: ./caddy
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+    volumes:
+      - ${CADDYFILE:-./Caddyfile}:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+
+  backup:
+    build: ./ops/backup
+    restart: unless-stopped
+    environment:
+      TZ: ${FACTORY_TZ:?set FACTORY_TZ in .env}
+      PGHOST: db
+      PGUSER: mt
+      PGDATABASE: machine_tracker
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+      RCLONE_CONFIG: /config/rclone.conf
+    volumes:
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
+      - ./data/attachments:/attachments
+      - ./rclone:/config
+    depends_on:
+      db: { condition: service_healthy }
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [caddy]
+    profiles: ["remote"]
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,29 @@
+/** Fresh, known data for the browser tests. Runs against TEST_DATABASE_URL only. */
+import { writeFileSync } from "node:fs";
+import { prisma } from "../../src/server/db";
+import { hashSecret } from "../../src/server/auth/password";
+import { createOrder } from "../../src/server/orders/orders.service";
+import { resetDb } from "../helpers/db";
+import { DEFAULT_STAGES } from "../../prisma/seed";
+
+async function main() {
+  if (!process.env.DATABASE_URL?.includes("test")) throw new Error("Refusing to seed a non-test database");
+  await resetDb();
+  await prisma.stage.createMany({ data: DEFAULT_STAGES.map((s, i) => ({ name: s.name, kind: s.kind, sequence: (i + 1) * 10 })) });
+  await prisma.setting.createMany({ data: [{ key: "currency", value: "INR" }, { key: "companyName", value: "Test Works" }] });
+  const mk = async (username: string, role: "ADMIN" | "STORE" | "SHOP_FLOOR", secret: string, name: string) =>
+    prisma.user.create({ data: { username, role, name, passwordHash: await hashSecret(secret) } });
+  const admin = await mk("admin", "ADMIN", "admin-password-1", "Owner");
+  await mk("ravi", "SHOP_FLOOR", "4821", "Ravi");
+  await mk("sita", "STORE", "1234", "Sita");
+  const customer = await prisma.customer.create({ data: { name: "Anil Sharma", company: "Shakti Foods" } });
+  const model = await prisma.machineModel.create({ data: { code: "M-200", name: "Mixer 200", standardBuildDays: 30 } });
+  const order = await createOrder({ id: admin.id, name: admin.name, role: "ADMIN" }, {
+    customerId: customer.id, orderDate: "2026-12-01", promisedDeliveryDate: "2027-02-15", orderValue: "750000", lines: [{ modelId: model.id, qty: 2 }],
+  });
+  const fabrication = await prisma.stage.findUniqueOrThrow({ where: { name: "Fabrication" } });
+  await prisma.machine.updateMany({ where: { orderId: order.id }, data: { currentStageId: fabrication.id } });
+  writeFileSync("tests/e2e/.state.json", JSON.stringify({ orderId: order.id, machines: order.machines.map((m) => ({ id: m.id, serialNo: m.serialNo })) }));
+}
+
+main().finally(() => prisma.$disconnect());
