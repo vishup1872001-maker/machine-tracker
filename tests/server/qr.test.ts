@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { machineQrPayload, qrSvg } from "@/server/labels/qr";
+import { machineQrPayload, qrSvg, binQrPayload } from "@/server/labels/qr";
 import { listFloorMachines, getFloorMachine, findMachineBySerial } from "@/server/machines/floor.service";
 import { resetDb } from "../helpers/db";
 import { makeUser, makeOrderWithMachines, stageByName } from "../helpers/factories";
@@ -11,6 +11,11 @@ describe("QR labels", () => {
     expect(machineQrPayload("M200-0001")).toBe("https://app.example.test/m/M200-0001");
     process.env.APP_BASE_URL = "https://app.example.test/";
     expect(machineQrPayload("M200-0001")).toBe("https://app.example.test/m/M200-0001");
+  });
+  it('binQrPayload("BRG-6205") is the app URL for that bin', () => {
+    process.env.APP_BASE_URL = "https://app.example.test";
+    expect(binQrPayload("BRG-6205")).toBe("https://app.example.test/b/BRG-6205");
+    expect(binQrPayload("MS/50X5")).toBe("https://app.example.test/b/MS%2F50X5");
   });
   it("renders an SVG", async () => {
     expect(await qrSvg("https://app.example.test/m/M200-0001")).toMatch(/^<svg[\s\S]*<\/svg>\s*$/);

@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { prisma } from "../../src/server/db";
 import { hashSecret } from "../../src/server/auth/password";
 import { createOrder } from "../../src/server/orders/orders.service";
+import { receiveStock } from "../../src/server/stock/stock.service";
 import { resetDb } from "../helpers/db";
 import { DEFAULT_STAGES } from "../../prisma/seed";
 
@@ -15,7 +16,7 @@ async function main() {
     prisma.user.create({ data: { username, role, name, passwordHash: await hashSecret(secret) } });
   const admin = await mk("admin", "ADMIN", "admin-password-1", "Owner");
   await mk("ravi", "SHOP_FLOOR", "4821", "Ravi");
-  await mk("sita", "STORE", "1234", "Sita");
+  const sita = await mk("sita", "STORE", "1234", "Sita");
   const customer = await prisma.customer.create({ data: { name: "Anil Sharma", company: "Shakti Foods" } });
   const model = await prisma.machineModel.create({ data: { code: "M-200", name: "Mixer 200", standardBuildDays: 30 } });
   const order = await createOrder({ id: admin.id, name: admin.name, role: "ADMIN" }, {
@@ -23,7 +24,14 @@ async function main() {
   });
   const fabrication = await prisma.stage.findUniqueOrThrow({ where: { name: "Fabrication" } });
   await prisma.machine.updateMany({ where: { orderId: order.id }, data: { currentStageId: fabrication.id } });
-  writeFileSync("tests/e2e/.state.json", JSON.stringify({ orderId: order.id, machines: order.machines.map((m) => ({ id: m.id, serialNo: m.serialNo })) }));
+  // Phase 2: people and stock
+  await prisma.person.createMany({ data: [{ name: "Ramesh", team: "Assembly" }, { name: "Suresh", team: "Fabrication" }] });
+  const cable = await prisma.material.create({ data: { partNo: "CAB-4C", name: "Control cable 4-core", category: "Electrical", stockUnit: "m", purchaseUnit: "roll", purchaseFactor: "100", minStock: "50", binLocation: "R2-B3" } });
+  const brg = await prisma.material.create({ data: { partNo: "BRG-6205", name: "Bearing 6205", category: "Bearings", stockUnit: "pcs", minStock: "10", binLocation: "R1-A1" } });
+  const sitaUser = { id: sita.id, name: sita.name, role: "STORE" as const };
+  await receiveStock(sitaUser, { materialId: cable.id, qty: "3", unit: "roll" });
+  await receiveStock(sitaUser, { materialId: brg.id, qty: "4", unit: "pcs" });
+  writeFileSync("tests/e2e/.state.json", JSON.stringify({ orderId: order.id, machines: order.machines.map((m) => ({ id: m.id, serialNo: m.serialNo })), cableId: cable.id, bearingId: brg.id }));
 }
 
 main().finally(() => prisma.$disconnect());

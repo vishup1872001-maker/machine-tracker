@@ -24,3 +24,22 @@ describe("formatTimestamp", () => {
     expect(formatTimestamp(null, "Asia/Kolkata")).toBe("");
   });
 });
+
+import { formatQty } from "@/lib/format";
+
+describe("formatQty", () => {
+  it("shows separators, up to 3 decimals, no trailing zeros", () => {
+    expect(formatQty("1250.500")).toBe("1,250.5");
+    expect(formatQty("287.125")).toBe("287.125");
+    expect(formatQty("10")).toBe("10");
+  });
+});
+
+import { onHandText } from "@/server/stock/stock-view";
+
+describe("onHandText", () => {
+  it("shows the purchase-unit equivalent when there is one", () => {
+    expect(onHandText("287.5", "m", "roll", "100")).toBe("287.5 m (= 2.875 roll)");
+    expect(onHandText("4", "pcs", null, null)).toBe("4 pcs");
+  });
+});

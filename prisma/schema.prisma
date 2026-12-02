@@ -26,6 +26,20 @@ enum StageKind {
   DELIVERED
 }
 
+enum MaterialStatus {
+  ACTIVE
+  PHASING_OUT
+  OBSOLETE
+}
+
+enum MovementType {
+  RECEIPT
+  ISSUE
+  RETURN
+  ADJUST
+  SCRAP
+}
+
 enum AttachmentOwner {
   ORDER
   MACHINE
@@ -45,6 +59,8 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at")
 
   sessions    Session[]
+  person      Person?
+  movements   StockMovement[]
   stageEvents StageEvent[]
   attachments Attachment[]
   auditLogs   AuditLog[]
@@ -136,6 +152,7 @@ model Machine {
   model              MachineModel @relation(fields: [modelId], references: [id])
   currentStage       Stage        @relation(fields: [currentStageId], references: [id])
   stageEvents        StageEvent[]
+  movements          StockMovement[]
 
   @@index([orderId])
   @@index([currentStageId])
@@ -201,4 +218,85 @@ model Setting {
   value String
 
   @@map("settings")
+}
+
+/// Someone who can take, return or report material. Need not have a login.
+model Person {
+  id        String          @id @default(cuid())
+  name      String
+  team      String?
+  active    Boolean         @default(true)
+  userId    String?         @unique @map("user_id")
+  createdAt DateTime        @default(now()) @map("created_at")
+  user      User?           @relation(fields: [userId], references: [id])
+  movements StockMovement[]
+
+  @@map("people")
+}
+
+model Supplier {
+  id            String          @id @default(cuid())
+  name          String
+  contactPerson String?         @map("contact_person")
+  phone         String?
+  email         String?
+  address       String?
+  leadTimeDays  Int?            @map("lead_time_days")
+  notes         String?
+  archived      Boolean         @default(false)
+  materials     Material[]
+  movements     StockMovement[]
+
+  @@map("suppliers")
+}
+
+model Material {
+  id                  String          @id @default(cuid())
+  partNo              String          @unique @map("part_no")
+  name                String
+  category            String?
+  stockUnit           String          @map("stock_unit")
+  purchaseUnit        String?         @map("purchase_unit")
+  purchaseFactor      Decimal?        @map("purchase_factor") @db.Decimal(18, 6)
+  binLocation         String?         @map("bin_location")
+  minStock            Decimal         @default(0) @map("min_stock") @db.Decimal(14, 3)
+  preferredSupplierId String?         @map("preferred_supplier_id")
+  leadTimeDays        Int?            @map("lead_time_days")
+  status              MaterialStatus  @default(ACTIVE)
+  notes               String?
+  createdAt           DateTime        @default(now()) @map("created_at")
+  preferredSupplier   Supplier?       @relation(fields: [preferredSupplierId], references: [id])
+  movements           StockMovement[]
+
+  @@map("materials")
+}
+
+/// Stock ledger. Never edited or deleted; on hand = SUM(qty) per material (stock unit).
+model StockMovement {
+  id           String         @id @default(cuid())
+  materialId   String         @map("material_id")
+  qty          Decimal        @db.Decimal(14, 3)
+  type         MovementType
+  machineId    String?        @map("machine_id")
+  supplierId   String?        @map("supplier_id")
+  reference    String?
+  enteredQty   Decimal?       @map("entered_qty") @db.Decimal(14, 3)
+  enteredUnit  String?        @map("entered_unit")
+  reason       String?
+  reversalOfId String?        @unique @map("reversal_of_id")
+  personId     String?        @map("person_id")
+  userId       String         @map("user_id")
+  at           DateTime       @default(now())
+  material     Material       @relation(fields: [materialId], references: [id])
+  machine      Machine?       @relation(fields: [machineId], references: [id])
+  supplier     Supplier?      @relation(fields: [supplierId], references: [id])
+  person       Person?        @relation(fields: [personId], references: [id])
+  user         User           @relation(fields: [userId], references: [id])
+  reversalOf   StockMovement? @relation("Reversal", fields: [reversalOfId], references: [id])
+  reversedBy   StockMovement? @relation("Reversal")
+
+  @@index([materialId])
+  @@index([machineId])
+  @@index([personId])
+  @@map("stock_movements")
 }

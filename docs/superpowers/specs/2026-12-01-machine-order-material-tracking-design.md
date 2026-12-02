@@ -274,7 +274,7 @@ The owner approved the design without answering these; the defaults below apply 
 
 | # | Question | Default applied | Must be confirmed before |
 |---|---|---|---|
-| 1 | Are machines built from sub-assemblies, and are some parts made in-house from raw material (bought by kg/m/roll, used by piece/length)? | **Single-level BOM of bought parts.** Schema keeps room for a multi-level BOM (a `bom_line` may later point to a sub-assembly) and for unit conversion (`purchase_unit`, `conversion_factor` on materials). | Phase 3 |
+| 1 | Are machines built from sub-assemblies, and are some parts made in-house from raw material (bought by kg/m/roll, used by piece/length)? | **Answered 02-Dec-2026 (units): yes, some materials are bought in a different unit than they are used in** → purchase unit + conversion, see §14. Sub-assemblies still on default: single-level BOM of bought parts. | Phase 3 (sub-assemblies) |
 | 2 | Language of phone screens for store / shop-floor staff? | **English**, with every UI string in translation files (i18n-ready) so a second language is a translation task, not a rebuild. | Phase 1 go-live |
 | 3 | Where is stock / customer / BOM data kept today, and roughly how many parts? | **Generic Excel/CSV import** with downloadable templates for materials, suppliers, customers and BOM lines; validation report before anything is saved. | Phase 2 |
 
@@ -296,3 +296,56 @@ The owner approved the design without answering these; the defaults below apply 
 - Per-machine add-ons allowed without creating a new BOM version.
 - Phasing-out parts excluded from purchase suggestions.
 - Stock as an append-only ledger.
+
+---
+
+## 14. Phase 2 detailed design — stock and materials (approved by owner 02-Dec-2026)
+
+### 14.1 Units
+
+- Every material has a **stock unit** (how the store counts and issues it) and optionally a **purchase unit** with a fixed conversion: `1 purchase unit = purchase_factor stock units` (e.g. 1 roll = 100 m; 1 kg = 0.264 m of a given angle section; 1 drum = 210 L).
+- **Stock is always held in the stock unit.** Receipts may be entered in either unit; the app converts and shows both ("3 roll = 300 m").
+- Unit list (fixed in code for now): whole-number units `pcs, set, nos, sheet, length, roll, drum, box, pair`; decimal units (up to 3 places) `m, kg, L, m2`.
+- Whole-number stock units only accept whole quantities for every movement; a receipt in a purchase unit that does not convert to a whole number of stock units is refused with a clear message.
+- Quantities are exact decimals end to end (never floating point).
+
+### 14.2 Data (additions to §4)
+
+| Table | Key fields |
+|---|---|
+| `suppliers` | name, contact_person, phone, email, address, lead_time_days, notes, archived |
+| `materials` | part_no (unique, upper-case), name, category, stock_unit, purchase_unit?, purchase_factor?, bin_location, min_stock, preferred_supplier_id?, lead_time_days?, status (`active` / `phasing_out` / `obsolete`), notes |
+| `people` | name, team?, active, user_id? (unique; set for people who also have a login) |
+| `stock_movements` | material_id, qty (signed, stock unit), type (`receipt` / `issue` / `return` / `adjust` / `scrap`), machine_id?, supplier_id?, reference (invoice/challan no.)?, entered_qty + entered_unit (as typed), reason?, reversal_of_id?, **person_id** (taken by / returned by / reported by)?, user_id (entered by), at |
+
+### 14.3 Rules
+
+| Rule | Behaviour |
+|---|---|
+| Ledger only | Stock on hand = sum of movements. Movements are never edited or deleted; an admin can **reverse** one (creates the opposite movement, reason required, once only). |
+| No negative stock | Issue and scrap cannot exceed stock on hand; checked under a lock so two phones cannot both take the last units. Message: "Only 4 m in stock — receive it first, or count the bin." |
+| Returns | A return to stock cannot exceed what was issued (net) to that machine. |
+| Stock count | Store enters the counted quantity; the difference is recorded as an `adjust` with a reason (reason not needed when the count matches; a zero movement records "count confirmed" and the date). |
+| Scrap | Reason required; "reported by" person optional. |
+| Who took it (added 02-Dec-2026) | Every **issue** requires **taken by** and every **return** requires **returned by**, picked from the People list (Settings → People: name, team, active). People need not have a login; every login user also appears as a person automatically. Switched-off people cannot be picked but stay in history. Histories show "taken by X · entered by Y"; the office stock history can be filtered by person. |
+| Receipts | Supplier optional, reference optional; not linked to purchase orders until Phase 4. |
+| Low stock | on hand < min_stock (min_stock > 0, status active). |
+| Permissions | STORE: receive, issue, return, count, scrap. SHOP_FLOOR: view stock. ADMIN: everything, plus material/supplier editing, import and reversals. |
+
+### 14.4 Screens
+
+| Where | Screen |
+|---|---|
+| Phone (store) | Floor home gets a store bar: Scan · Stock · Low stock. Scanning a bin label opens the material: on hand (stock unit and purchase-unit equivalent), bin, and Receive / Issue / Return / Count / Scrap. Issue asks for the machine (pick from list). Machine page shows "Parts issued". |
+| Office | Materials list (search, category, low-stock filter), material page (details, edit, stock actions, full ledger with reversal), suppliers list/edit, Excel/CSV import, bin QR label sheet. |
+| Dashboard | "Low stock" tile and list. |
+
+### 14.5 Import
+
+- Templates (downloadable .xlsx) for **materials** (including an optional `opening_stock` column) and **suppliers**; .xlsx and .csv accepted.
+- Two steps: upload → check report (rows to create / update, every error with its row number) → confirm. If any row has an error nothing is saved.
+- Existing part numbers are updated (details only, never stock); opening stock applies to new materials only and is recorded as an `adjust` "Opening stock".
+
+### 14.6 Bin labels
+
+QR payload `<APP_BASE_URL>/b/<part_no>` → opens the material (phone screen for store/shop floor, office page for admin). Label shows part no., name, bin location and stock unit.

@@ -48,3 +48,25 @@ export async function makeOrderWithMachines(qty = 1, opts: { promised?: string }
 export async function stageByName(name: string) {
   return prisma.stage.findUniqueOrThrow({ where: { name } });
 }
+
+export async function makePerson(name = "Ramesh", team: string | null = "Assembly") {
+  return prisma.person.create({ data: { name, team } });
+}
+
+export async function makeSupplier(name = "Sharma Bearings") {
+  return prisma.supplier.create({ data: { name } });
+}
+
+export async function makeMaterial(over: Partial<{ partNo: string; name: string; stockUnit: string; purchaseUnit: string | null; purchaseFactor: string | null; minStock: string; status: "ACTIVE" | "PHASING_OUT" | "OBSOLETE" }> = {}) {
+  return prisma.material.create({
+    data: {
+      partNo: over.partNo ?? `MAT-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+      name: over.name ?? "Control cable 4-core",
+      stockUnit: over.stockUnit ?? "m",
+      purchaseUnit: over.purchaseUnit === undefined ? "roll" : over.purchaseUnit,
+      purchaseFactor: over.purchaseFactor === undefined ? "100" : over.purchaseFactor,
+      minStock: over.minStock ?? "0",
+      status: over.status ?? "ACTIVE",
+    },
+  });
+}

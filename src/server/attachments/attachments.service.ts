@@ -26,7 +26,7 @@ const OWNERS: Record<Role, AttachmentOwner[]> = {
   SHOP_FLOOR: ["MACHINE"],
 };
 
-const root = () => path.resolve(process.env.ATTACHMENTS_DIR ?? "./data/attachments");
+const root = () => path.resolve(/*turbopackIgnore: true*/ process.env.ATTACHMENTS_DIR ?? "./data/attachments");
 
 function assertOwnerAllowed(user: SessionUser, ownerType: AttachmentOwner) {
   if (!OWNERS[user.role].includes(ownerType)) throw new AuthError(403);
@@ -60,7 +60,7 @@ export async function saveAttachment(
 
   const now = new Date();
   const rel = path.posix.join(String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, "0"), `${randomUUID()}.${kind.ext}`);
-  const full = path.join(root(), rel);
+  const full = path.join(/*turbopackIgnore: true*/ root(), rel);
   await mkdir(path.dirname(full), { recursive: true });
   await writeFile(full, bytes, { flag: "wx" });
 
@@ -89,7 +89,7 @@ export async function readAttachment(actor: SessionUser | null, id: string) {
   const meta = await prisma.attachment.findUnique({ where: { id } });
   if (!meta) throw new NotFoundError();
   assertOwnerAllowed(user, meta.ownerType);
-  const fullPath = path.join(root(), meta.filePath);
+  const fullPath = path.join(/*turbopackIgnore: true*/ root(), meta.filePath);
   if (!fullPath.startsWith(root() + path.sep)) throw new NotFoundError();
   return { meta, fullPath };
 }

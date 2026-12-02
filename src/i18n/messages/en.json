@@ -32,7 +32,11 @@
     "users": "Users",
     "stages": "Stages",
     "backup": "Backup",
-    "floor": "Shop floor"
+    "floor": "Shop floor",
+    "materials": "Materials",
+    "suppliers": "Suppliers",
+    "people": "People",
+    "stock": "Stock"
   },
   "roles": {
     "ADMIN": "Admin",
@@ -195,7 +199,10 @@
     "lateTitle": "Late machines (not dispatched by target date)",
     "noneLate": "Nothing is late.",
     "machinesCount": "{count, plural, one {# machine} other {# machines}}",
-    "empty": "No machines in production yet."
+    "empty": "No machines in production yet.",
+    "lowStock": "Low stock (below minimum)",
+    "lowStockTile": "Materials below minimum",
+    "noneLow": "Nothing is below minimum."
   },
   "attachments": {
     "title": "Photos & files",
@@ -228,12 +235,15 @@
     "model": "Model",
     "stage": "Stage",
     "noteOptional": "Note (optional)",
-    "moved": "Moved to {stage}."
+    "moved": "Moved to {stage}.",
+    "notFoundBin": "No material with part no. \"{partNo}\"."
   },
   "labels": {
     "title": "QR labels — {orderNo}",
     "print": "Print",
-    "help": "A4 sheet, 8 labels per page. Stick one on each machine."
+    "help": "A4 sheet, 8 labels per page. Stick one on each machine.",
+    "binTitle": "Bin labels",
+    "binHelp": "A4 sheet, 8 labels per page. Stick one on each bin or rack."
   },
   "backup": {
     "title": "Backups",
@@ -250,5 +260,190 @@
     "offsiteOff": "Not set up",
     "banner": "⚠ No successful backup in the last 36 hours. Check Settings → Backup.",
     "help": "Backups run every night at 01:30. Test a restore once a month (docs/runbooks/backup-restore.md)."
+  },
+  "people": {
+    "title": "People",
+    "help": "Everyone who can take, return or report material — with or without a login. Switch people off instead of deleting them; they stay in history.",
+    "name": "Name",
+    "team": "Team",
+    "active": "Active",
+    "add": "Add person",
+    "hasLogin": "Has login",
+    "save": "Save"
+  },
+  "suppliers": {
+    "title": "Suppliers",
+    "new": "New supplier",
+    "name": "Name",
+    "contactPerson": "Contact person",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "leadTimeDays": "Normal lead time (days)",
+    "notes": "Notes",
+    "materials": "Materials",
+    "archive": "Archive",
+    "unarchive": "Restore",
+    "archived": "Archived",
+    "showArchived": "Show archived",
+    "none": "No suppliers yet."
+  },
+  "materials": {
+    "title": "Materials",
+    "new": "New material",
+    "edit": "Edit material",
+    "partNo": "Part no.",
+    "name": "Name",
+    "category": "Category",
+    "allCategories": "All categories",
+    "stockUnit": "Stock unit",
+    "stockUnitHelp": "How the store counts and issues it.",
+    "purchaseUnit": "Purchase unit (optional)",
+    "purchaseFactor": "1 purchase unit =",
+    "binLocation": "Bin / location",
+    "minStock": "Minimum stock",
+    "preferredSupplier": "Preferred supplier",
+    "leadTimeDays": "Lead time (days)",
+    "status": "Status",
+    "notes": "Notes",
+    "onHand": "On hand",
+    "lowOnly": "Low stock only",
+    "showObsolete": "Show obsolete",
+    "low": "Low",
+    "none": "No materials yet.",
+    "import": "Import from Excel",
+    "labels": "Print bin labels",
+    "noneSupplier": "— none —",
+    "wholeHint": "Whole-number unit: receive in {unit} or in an exact pack size, otherwise receipts won't make whole {unit}.",
+    "statuses": {
+      "ACTIVE": "Active",
+      "PHASING_OUT": "Phasing out",
+      "OBSOLETE": "Obsolete"
+    },
+    "errors": {
+      "part_no_taken": "That part number is already used.",
+      "unit_locked": "The stock unit can't change once stock has moved.",
+      "supplier_archived": "That supplier is archived.",
+      "supplier_not_found": "Supplier not found."
+    }
+  },
+  "stock": {
+    "title": "Stock",
+    "onHand": "On hand",
+    "bin": "Bin",
+    "receive": "Receive",
+    "issue": "Issue",
+    "return": "Return",
+    "count": "Count",
+    "scrap": "Scrap",
+    "qty": "Quantity",
+    "unit": "Unit",
+    "supplier": "Supplier (optional)",
+    "noSupplier": "—",
+    "reference": "Invoice / challan no.",
+    "note": "Note",
+    "machine": "Machine",
+    "pickMachine": "Choose machine…",
+    "takenBy": "Taken by",
+    "returnedBy": "Returned by",
+    "reportedBy": "Reported by (optional)",
+    "pickPerson": "Choose person…",
+    "counted": "Counted quantity",
+    "reason": "Reason",
+    "saveCount": "Save count",
+    "lastCounted": "Last counted",
+    "never": "never",
+    "readOnly": "View only — ask the store to issue or receive.",
+    "search": "Search part no., name or bin",
+    "lowOnly": "Low stock only",
+    "empty": "No materials found.",
+    "history": "History",
+    "filter": "Filter",
+    "allPeople": "All people",
+    "reverse": "Reverse",
+    "reversed": "Reversed",
+    "reversal": "Reversal",
+    "enteredBy": "entered by",
+    "partsIssued": "Parts issued",
+    "noParts": "No parts issued yet.",
+    "lowStock": "Low stock",
+    "scan": "Scan",
+    "noReturnable": "Nothing of this material is out on an open machine.",
+    "noMachines": "No open machines.",
+    "types": {
+      "RECEIPT": "Received",
+      "ISSUE": "Issued",
+      "RETURN": "Returned",
+      "ADJUST": "Count",
+      "SCRAP": "Scrapped"
+    },
+    "done": {
+      "receive": "Done: +{qty} {unit} received.",
+      "issue": "Done: −{qty} {unit} to {serial}, taken by {person}.",
+      "return": "Done: +{qty} {unit} returned from {serial} by {person}.",
+      "count": "Done: count saved ({diff} {unit}).",
+      "countSame": "Done: count saved (no difference).",
+      "scrap": "Done: −{qty} {unit} scrapped.",
+      "reverse": "Done: reversed."
+    },
+    "issueForm": {
+      "errors": {
+        "person_required": "Choose who took it.",
+        "person_inactive": "That person is switched off.",
+        "machine_required": "Choose the machine."
+      }
+    },
+    "returnForm": {
+      "errors": {
+        "person_required": "Choose who returned it.",
+        "person_inactive": "That person is switched off.",
+        "machine_required": "Choose the machine."
+      }
+    },
+    "countForm": {
+      "errors": {
+        "reason_required": "Say why the count is different."
+      }
+    },
+    "scrapForm": {
+      "errors": {
+        "reason_required": "Say why it is scrapped."
+      }
+    },
+    "reverseForm": {
+      "errors": {
+        "reason_required": "Say why it is reversed."
+      }
+    },
+    "receiveForm": {
+      "errors": {
+        "supplier_not_found": "That supplier no longer exists — pick another."
+      }
+    }
+  },
+  "import": {
+    "title": "Import from Excel or CSV",
+    "kind": "What are you importing?",
+    "materials": "Materials (parts list)",
+    "suppliers": "Suppliers",
+    "help": "1. Download the template. 2. Fill it in (or paste your own list under the same headings). 3. Upload and check. Nothing is saved until you press Import, and nothing at all if any row has a problem. Import suppliers first if materials refer to them.",
+    "template": "Download template",
+    "file": "File (.xlsx or .csv)",
+    "check": "Check file",
+    "willCreate": "New",
+    "willUpdate": "Updated",
+    "row": "Row",
+    "problem": "Problem",
+    "ok": "No problems found.",
+    "apply": "Import {count} rows",
+    "done": "Imported: {create} new, {update} updated.",
+    "checking": "Checking…",
+    "errors": {
+      "import_file_type": "Upload an .xlsx or .csv file.",
+      "import_too_large": "File is larger than 5 MB.",
+      "import_too_many_rows": "At most 5,000 rows per file.",
+      "import_unreadable": "The file could not be read.",
+      "import_has_errors": "Fix the errors in the file first — nothing was imported."
+    }
   }
 }

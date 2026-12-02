@@ -7,12 +7,19 @@ import { formatDate } from "@/lib/format";
 export default async function FloorHome() {
   const user = await pageUser("ADMIN", "STORE", "SHOP_FLOOR");
   const t = await getTranslations("floor");
+  const ts = await getTranslations("stock");
   const machines = await listFloorMachines(user);
   const groups = new Map<string, typeof machines>();
   for (const m of machines) groups.set(m.stageName, [...(groups.get(m.stageName) ?? []), m]);
   return (
     <div className="space-y-4">
       <Link href="/floor/scan" className="btn-primary w-full min-h-14 text-lg">📷 {t("scan")}</Link>
+      {(user.role === "STORE" || user.role === "ADMIN") && (
+        <div className="grid grid-cols-2 gap-2">
+          <Link href="/floor/stock" className="btn min-h-12">📦 {ts("title")}</Link>
+          <Link href="/floor/stock?low=1" className="btn min-h-12">⚠ {ts("lowStock")}</Link>
+        </div>
+      )}
       <h1 className="text-lg font-semibold">{t("title")}</h1>
       {machines.length === 0 && <p className="text-slate-500">{t("empty")}</p>}
       {[...groups].map(([stage, list]) => (

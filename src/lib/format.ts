@@ -24,3 +24,9 @@ export function formatTimestamp(iso: string | Date | null | undefined, timeZone:
   const get = (t: string) => parts.find((p) => p.type === t)!.value;
   return `${formatDate(`${get("year")}-${get("month")}-${get("day")}`)} ${get("hour")}:${get("minute")}`;
 }
+
+/** Stock quantity for display: thousands separators, up to 3 decimals, no trailing zeros. */
+export function formatQty(q: string | number): string {
+  const n = Number(q);
+  return n.toLocaleString("en", { maximumFractionDigits: 3 });
+}

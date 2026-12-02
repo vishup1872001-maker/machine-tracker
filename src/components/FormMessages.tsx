@@ -12,7 +12,7 @@ export function FormError({ r, ns }: { r: ActionResult<unknown>; ns?: string }) 
   const fieldList = r.fields ? Object.keys(r.fields).join(", ") : "";
   return (
     <p role="alert" className="text-sm text-red-700">
-      {key ? t(key) : t("common.error")}
+      {key ? t(key) : r.message && r.code !== "error" ? r.message : t("common.error")}
       {fieldList && ` (${fieldList})`}
     </p>
   );
