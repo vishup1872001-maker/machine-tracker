@@ -107,8 +107,9 @@ test("admin sees low stock on the dashboard and in the materials list", async ({
 test("bin label sheet shows QR codes for materials", async ({ page }) => {
   await login(page, "admin", "admin-password-1");
   await page.goto("/materials/labels");
-  await expect(page.locator(".label")).toHaveCount(2);
-  await expect(page.locator(".label").first()).toContainText("BRG-6205");
+  // seed: BF-200, BRG-6205, CAB-4C, CH-100 (sorted by part no.)
+  await expect(page.locator(".label")).toHaveCount(4);
+  await expect(page.locator(".label").nth(1)).toContainText("BRG-6205");
 });
 
 test("admin imports a parts list: bad rows are listed, a good file imports", async ({ page }) => {

@@ -10,6 +10,9 @@ import { formatQty, formatTimestamp } from "@/lib/format";
 import { StockActions } from "@/components/stock/StockActions";
 import { ReverseForm } from "@/components/stock/ReverseForm";
 import { MaterialForm } from "../MaterialForm";
+import { BomPanel } from "@/components/bom/BomPanel";
+import { BuildList } from "@/components/builds/BuildList";
+import { listBuilds } from "@/server/builds/builds.service";
 import { materialFormData } from "../formData";
 
 const signed = (q: string) => (q.startsWith("-") ? `−${formatQty(q.slice(1))}` : `+${formatQty(q)}`);
@@ -34,6 +37,8 @@ export default async function MaterialPage(props: PageProps<"/materials/[id]">) 
         {m.binLocation && <span className="text-sm text-slate-600">{ts("bin")}: {m.binLocation}</span>}
       </div>
 
+      {m.kind === "MADE" && <BomPanel user={user} owner={{ materialId: m.id }} />}
+      {m.kind === "MADE" && <BuildList builds={await listBuilds(user, { materialId: m.id, status: "OPEN" })} base="/floor/builds" />}
       <div className="max-w-xl">
         <StockActions key={m.id} materialId={m.id} stockUnit={m.stockUnit} purchaseUnit={m.purchaseUnit} machines={v.machines} returnMachines={v.returnMachines} people={v.people} suppliers={v.suppliers} />
       </div>

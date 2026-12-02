@@ -36,7 +36,9 @@
     "materials": "Materials",
     "suppliers": "Suppliers",
     "people": "People",
-    "stock": "Stock"
+    "stock": "Stock",
+    "buying": "Buying",
+    "builds": "Builds"
   },
   "roles": {
     "ADMIN": "Admin",
@@ -382,7 +384,8 @@
       "ISSUE": "Issued",
       "RETURN": "Returned",
       "ADJUST": "Count",
-      "SCRAP": "Scrapped"
+      "SCRAP": "Scrapped",
+      "BUILT": "Built"
     },
     "done": {
       "receive": "Done: +{qty} {unit} received.",
@@ -452,5 +455,153 @@
       "import_unreadable": "The file could not be read.",
       "import_has_errors": "Fix the errors in the file first — nothing was imported."
     }
+  },
+  "bom": {
+    "title": "Parts list",
+    "versions": "Versions",
+    "version": "Version",
+    "status": "Status",
+    "statuses": {
+      "DRAFT": "Draft",
+      "CURRENT": "Current",
+      "OLD": "Old"
+    },
+    "changeNote": "What changed",
+    "newDraft": "New draft",
+    "editDraft": "Edit draft v{no}",
+    "noList": "No parts list yet — start a draft.",
+    "part": "Part",
+    "qtyPer": "Qty per unit",
+    "add": "Add",
+    "remove": "Remove",
+    "pickMaterial": "Choose a part…",
+    "previewRelease": "Preview release",
+    "deleteDraft": "Delete draft",
+    "saveNote": "Save",
+    "readOnly": "Released versions can't be changed — make a new draft.",
+    "released": "Released {date} by {name}",
+    "machines": "Machines",
+    "back": "← Back",
+    "errors": {
+      "draft_exists": "There is already a draft — finish or delete it first.",
+      "not_draft": "Released versions can't be changed.",
+      "made_in_made": "An in-house unit can only contain bought parts.",
+      "self_reference": "An item can't contain itself.",
+      "material_inactive": "That part is obsolete.",
+      "not_made": "Only in-house items have a parts list.",
+      "empty_bom": "Add at least one part before releasing."
+    }
+  },
+  "release": {
+    "title": "Release {owner} v{no}",
+    "switching": "Machines switching to this version",
+    "notStarted": "not started",
+    "inProgress": "in progress",
+    "staying": "Already dispatched — keep their version",
+    "added": "Parts added or increased",
+    "perUnit": "per unit",
+    "total": "total for switching machines",
+    "orderBy": "order / start by",
+    "removed": "Parts dropped",
+    "onHand": "in stock",
+    "phaseOut": "will be marked phasing out",
+    "rework": "Rework for machines in progress",
+    "returnToStore": "return to store",
+    "toFit": "fit",
+    "framesInStock": "{n} made with older versions are in stock — still usable.",
+    "openBuilds": "{n} open builds keep the version they started with.",
+    "release": "Release v{no}",
+    "none": "None",
+    "urgent": "URGENT"
+  },
+  "planning": {
+    "title": "What to buy and build",
+    "asOf": "As of {date}",
+    "build": "Build (in-house)",
+    "buy": "Buy",
+    "part": "Part",
+    "need": "Needed",
+    "have": "In stock",
+    "beingBuilt": "Being built",
+    "qty": "Quantity",
+    "by": "Order / start by",
+    "machines": "For machines",
+    "urgent": "URGENT",
+    "nothingBuild": "Nothing to build.",
+    "nothingBuy": "Nothing to buy.",
+    "warnings": "Check these",
+    "warn": {
+      "phasing_out": "{part} is phasing out but still needed ({need}) by {machines} — decide what to do.",
+      "no_bom": "No parts list yet for machines {machines} — they are not counted.",
+      "made_no_bom": "{part} has no parts list — its raw material is not counted."
+    },
+    "excel": "Download as Excel",
+    "builds": "Open builds"
+  },
+  "builds": {
+    "title": "Builds",
+    "start": "Start build",
+    "qty": "How many",
+    "startedBy": "Taken by (who builds)",
+    "pickPerson": "Choose person…",
+    "open": "Open builds",
+    "none": "No builds.",
+    "progress": "{done} of {qty} finished",
+    "components": "Material issued to this build",
+    "planned": "Planned",
+    "issued": "Issued",
+    "finish": "Finish",
+    "finishQty": "How many finished",
+    "toMachine": "Issue straight to machine (optional)",
+    "noMachine": "— keep in stock —",
+    "takenBy": "Taken by",
+    "returnLeftover": "Return leftover",
+    "return": "Return",
+    "part": "Part",
+    "cancel": "Cancel build",
+    "reason": "Reason",
+    "statuses": {
+      "OPEN": "Open",
+      "DONE": "Done",
+      "CANCELLED": "Cancelled"
+    },
+    "done": {
+      "started": "Done: started {jobNo}.",
+      "finished": "Done: {qty} finished.",
+      "finishedIssued": "Done: {qty} finished, issued to {serial}.",
+      "returned": "Done: leftover returned.",
+      "cancelled": "Done: build cancelled."
+    },
+    "startForm": {
+      "errors": {
+        "person_required": "Choose who builds it."
+      }
+    },
+    "finishForm": {
+      "errors": {
+        "person_required": "Choose who took it."
+      }
+    },
+    "returnForm": {
+      "errors": {
+        "person_required": "Choose who returned it."
+      }
+    },
+    "cancelForm": {
+      "errors": {
+        "reason_required": "Say why the build is cancelled."
+      }
+    },
+    "pickPart": "Choose part…"
+  },
+  "needs": {
+    "title": "Parts for this machine",
+    "version": "Parts list v{no}",
+    "noBom": "No parts list for this model yet — showing parts issued.",
+    "needed": "Needed",
+    "issued": "Issued",
+    "still": "Still needed",
+    "excess": "Return to store",
+    "done": "✓"
   }
 }
