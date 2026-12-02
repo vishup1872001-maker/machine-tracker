@@ -9,7 +9,12 @@ import { UNITS, isUnit, type UnitCode } from "@/server/stock/units";
 
 const Dec = Prisma.Decimal;
 const opt = (max: number) => z.string().trim().max(max).optional().transform((v) => (v ? v : null));
-const decimalString = (s: unknown) => String(s ?? "").replace(/,/g, "").trim();
+const GROUPED = /^([1-9]\d{0,2}(,\d{3})+|[1-9]\d?(,\d{2})*,\d{3})(\.\d+)?$/;
+/** Strips thousands separators only; a decimal comma ("12,5") is left in place so validation refuses it. */
+const decimalString = (s: unknown) => {
+  const t = String(s ?? "").trim();
+  return t.includes(",") && !GROUPED.test(t) ? t : t.replace(/,/g, "");
+};
 
 export const MaterialInput = z
   .object({

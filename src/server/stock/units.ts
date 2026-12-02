@@ -40,9 +40,14 @@ export function toStockQty(entered: Decimal, enteredUnit: UnitCode, m: UnitSpec)
   return q;
 }
 
-/** "1,250.5" → 1250.5. Text or blank → bad_quantity. */
+/** Commas allowed only as thousands separators — Western (100,000) or Indian (1,00,000) — so "12,5" is never read as 125. */
+const GROUPED = /^-?([1-9]\d{0,2}(,\d{3})+|[1-9]\d?(,\d{2})*,\d{3})(\.\d+)?$/;
+
+/** "1,250.5" → 1250.5. Text, blank or a decimal comma ("12,5") → bad_quantity. */
 export function parseQty(s: string): Decimal {
-  const t = String(s ?? "").replace(/,/g, "").trim();
+  const raw = String(s ?? "").trim();
+  if (raw.includes(",") && !GROUPED.test(raw)) throw new ValidationError("bad_quantity", "Use a dot for decimals, e.g. 12.5");
+  const t = raw.replace(/,/g, "");
   if (!/^-?\d+(\.\d+)?$/.test(t)) throw new ValidationError("bad_quantity", "Enter a number");
   return new Dec(t);
 }

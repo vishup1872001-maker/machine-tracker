@@ -48,6 +48,14 @@ describe("units", () => {
     expect(() => assertQtyForUnit(D(3), "pcs")).not.toThrow();
   });
 
+  it("parseQty refuses commas that can't be thousands separators (12,5 is not 125)", () => {
+    for (const bad of ["12,5", "1,2,3", "12,50", "1,23.5,0", "0,264", "0,500"]) {
+      expect(() => parseQty(bad)).toThrow(expect.objectContaining({ code: "bad_quantity" }));
+    }
+    expect(parseQty("1,00,000").toString()).toBe("100000");
+    expect(parseQty("100,000.5").toString()).toBe("100000.5");
+  });
+
   it("parseQty accepts separators and rejects text", () => {
     expect(parseQty("1,250.5").toString()).toBe("1250.5");
     expect(parseQty(" 12 ").toString()).toBe("12");

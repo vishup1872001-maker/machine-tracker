@@ -30,6 +30,13 @@ describe("materials", () => {
     await expect(createMaterial(admin, { ...cable, partNo: "E", purchaseUnit: "", purchaseFactor: "" })).resolves.toBeTruthy();
   });
 
+  it("a decimal comma is refused in minimum stock and conversion (12,5 is not 125)", async () => {
+    const admin = await makeUser("ADMIN");
+    await expect(createMaterial(admin, { ...cable, minStock: "12,5" })).rejects.toThrow();
+    await expect(createMaterial(admin, { ...cable, partNo: "Q", purchaseFactor: "0,264" })).rejects.toThrow();
+    expect((await createMaterial(admin, { ...cable, partNo: "R", minStock: "1,000" })).minStock.toString()).toBe("1000");
+  });
+
   it("minStock must suit the unit: 2.5 pcs rejected", async () => {
     const admin = await makeUser("ADMIN");
     await expect(createMaterial(admin, { partNo: "BRG", name: "Bearing", stockUnit: "pcs", minStock: "2.5" })).rejects.toThrow();
