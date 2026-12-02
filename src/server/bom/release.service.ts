@@ -5,6 +5,8 @@ import { requireRole } from "@/server/auth/guard";
 import type { SessionUser } from "@/server/auth/session";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { onHand } from "@/server/stock/stock.service";
+import { getPlan } from "@/server/planning/planning.service";
+import { todayInFactory } from "@/server/dates";
 
 type Tx = Prisma.TransactionClient;
 type Decimal = Prisma.Decimal;
@@ -51,8 +53,8 @@ async function usedInOtherCurrent(materialId: string, exceptOwner: { modelId?: s
 }
 
 /** What releasing this draft would change. Computed only — nothing is saved (design §15.2). */
-export async function previewRelease(actor: SessionUser | null, draftId: string) {
-  requireRole(actor, "ADMIN");
+export async function previewRelease(actor: SessionUser | null, draftId: string, today: Date = todayInFactory()) {
+  const admin = requireRole(actor, "ADMIN");
   const draft = await prisma.bomVersion.findUnique({ where: { id: draftId } });
   if (!draft) throw new NotFoundError();
   if (draft.status !== "DRAFT") throw new ValidationError("not_draft", "Only a draft can be released");
@@ -93,9 +95,13 @@ export async function previewRelease(actor: SessionUser | null, draftId: string)
     openBuilds = await prisma.buildJob.count({ where: { materialId: draft.materialId!, status: "OPEN" } });
   }
 
+  // Order-by / start-by dates for added parts, from the buying plan run as if this draft were current.
+  const plan = await getPlan(admin, today, { ...(draft.modelId ? { modelId: draft.modelId } : { materialId: draft.materialId! }), versionId: draft.id });
+  const planRow = (id: string) => plan.buy.find((r) => r.materialId === id) ?? plan.build.find((r) => r.materialId === id);
   const added = [...newLines].flatMap(([materialId, l]) => {
     const delta = l.qty.minus(oldLines.get(materialId)?.qty ?? 0);
-    return delta.gt(0) ? [{ materialId, partNo: l.partNo, name: l.name, unit: l.unit, qty: delta.toString(), total: delta.mul(switchingCount).toString() }] : [];
+    const r = planRow(materialId);
+    return delta.gt(0) ? [{ materialId, partNo: l.partNo, name: l.name, unit: l.unit, qty: delta.toString(), total: delta.mul(switchingCount).toString(), by: r?.by ?? null, urgent: r?.urgent ?? false }] : [];
   });
   const removed = [];
   for (const [materialId, l] of oldLines) {
