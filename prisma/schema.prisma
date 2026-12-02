@@ -38,6 +38,24 @@ enum MovementType {
   RETURN
   ADJUST
   SCRAP
+  BUILT
+}
+
+enum MaterialKind {
+  BOUGHT
+  MADE
+}
+
+enum BomStatus {
+  DRAFT
+  CURRENT
+  OLD
+}
+
+enum BuildStatus {
+  OPEN
+  DONE
+  CANCELLED
 }
 
 enum AttachmentOwner {
@@ -61,6 +79,8 @@ model User {
   sessions    Session[]
   person      Person?
   movements   StockMovement[]
+  builds      BuildJob[]
+  releases    BomVersion[]
   stageEvents StageEvent[]
   attachments Attachment[]
   auditLogs   AuditLog[]
@@ -117,6 +137,7 @@ model MachineModel {
   standardBuildDays Int       @map("standard_build_days")
   active            Boolean   @default(true)
   machines          Machine[]
+  bomVersions       BomVersion[]
 
   @@map("machine_models")
 }
@@ -151,6 +172,7 @@ model Machine {
   order              Order        @relation(fields: [orderId], references: [id])
   model              MachineModel @relation(fields: [modelId], references: [id])
   currentStage       Stage        @relation(fields: [currentStageId], references: [id])
+  bomVersion         BomVersion?  @relation(fields: [bomVersionId], references: [id])
   stageEvents        StageEvent[]
   movements          StockMovement[]
 
@@ -230,6 +252,7 @@ model Person {
   createdAt DateTime        @default(now()) @map("created_at")
   user      User?           @relation(fields: [userId], references: [id])
   movements StockMovement[]
+  builds    BuildJob[]
 
   @@map("people")
 }
@@ -263,10 +286,15 @@ model Material {
   preferredSupplierId String?         @map("preferred_supplier_id")
   leadTimeDays        Int?            @map("lead_time_days")
   status              MaterialStatus  @default(ACTIVE)
+  kind                MaterialKind    @default(BOUGHT)
+  buildDays           Int?            @map("build_days")
   notes               String?
   createdAt           DateTime        @default(now()) @map("created_at")
   preferredSupplier   Supplier?       @relation(fields: [preferredSupplierId], references: [id])
   movements           StockMovement[]
+  bomVersions         BomVersion[]    @relation("MaterialBom")
+  usedInLines         BomLine[]
+  builds              BuildJob[]
 
   @@map("materials")
 }
@@ -284,6 +312,8 @@ model StockMovement {
   enteredUnit  String?        @map("entered_unit")
   reason       String?
   reversalOfId String?        @unique @map("reversal_of_id")
+  buildJobId   String?        @map("build_job_id")
+  buildJob     BuildJob?      @relation(fields: [buildJobId], references: [id])
   personId     String?        @map("person_id")
   userId       String         @map("user_id")
   at           DateTime       @default(now())
@@ -298,5 +328,64 @@ model StockMovement {
   @@index([materialId])
   @@index([machineId])
   @@index([personId])
+  @@index([buildJobId])
   @@map("stock_movements")
+}
+
+/// A parts list version, owned by a machine model or by a MADE material (design §15.1).
+model BomVersion {
+  id           String        @id @default(cuid())
+  modelId      String?       @map("model_id")
+  materialId   String?       @map("material_id")
+  versionNo    Int           @map("version_no")
+  status       BomStatus     @default(DRAFT)
+  changeNote   String?       @map("change_note")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  releasedAt   DateTime?     @map("released_at")
+  releasedById String?       @map("released_by_id")
+  model        MachineModel? @relation(fields: [modelId], references: [id])
+  material     Material?     @relation("MaterialBom", fields: [materialId], references: [id])
+  releasedBy   User?         @relation(fields: [releasedById], references: [id])
+  lines        BomLine[]
+  machines     Machine[]
+  builds       BuildJob[]
+
+  @@unique([modelId, versionNo])
+  @@unique([materialId, versionNo])
+  @@map("bom_versions")
+}
+
+model BomLine {
+  id           String     @id @default(cuid())
+  bomVersionId String     @map("bom_version_id")
+  materialId   String     @map("material_id")
+  qty          Decimal    @db.Decimal(14, 3)
+  bomVersion   BomVersion @relation(fields: [bomVersionId], references: [id], onDelete: Cascade)
+  material     Material   @relation(fields: [materialId], references: [id])
+
+  @@unique([bomVersionId, materialId])
+  @@map("bom_lines")
+}
+
+/// Two-step build of a MADE item (design §15.3).
+model BuildJob {
+  id           String          @id @default(cuid())
+  jobNo        String          @unique @map("job_no")
+  materialId   String          @map("material_id")
+  bomVersionId String          @map("bom_version_id")
+  qty          Int
+  finishedQty  Int             @default(0) @map("finished_qty")
+  status       BuildStatus     @default(OPEN)
+  personId     String          @map("person_id")
+  userId       String          @map("user_id")
+  note         String?
+  startedAt    DateTime        @default(now()) @map("started_at")
+  closedAt     DateTime?       @map("closed_at")
+  material     Material        @relation(fields: [materialId], references: [id])
+  bomVersion   BomVersion      @relation(fields: [bomVersionId], references: [id])
+  person       Person          @relation(fields: [personId], references: [id])
+  user         User            @relation(fields: [userId], references: [id])
+  movements    StockMovement[]
+
+  @@map("build_jobs")
 }

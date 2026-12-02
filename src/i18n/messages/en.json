@@ -324,8 +324,15 @@
       "part_no_taken": "That part number is already used.",
       "unit_locked": "The stock unit can't change once stock has moved.",
       "supplier_archived": "That supplier is archived.",
-      "supplier_not_found": "Supplier not found."
-    }
+      "supplier_not_found": "Supplier not found.",
+      "kind_locked": "Bought / made in-house can't change once the item is used."
+    },
+    "kind": "Type",
+    "kinds": {
+      "BOUGHT": "Bought",
+      "MADE": "Made in-house"
+    },
+    "buildDays": "Build time (days)"
   },
   "stock": {
     "title": "Stock",
