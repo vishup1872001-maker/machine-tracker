@@ -349,3 +349,43 @@ The owner approved the design without answering these; the defaults below apply 
 ### 14.6 Bin labels
 
 QR payload `<APP_BASE_URL>/b/<part_no>` → opens the material (phone screen for store/shop floor, office page for admin). Label shows part no., name, bin location and stock unit.
+
+---
+
+## 15. Phase 3 detailed design — parts lists, versions, frame builds, buying suggestions (approved by owner 02-Dec-2026)
+
+Owner answers: some units are **built in-house** first (e.g. base frame) — two levels; frames are **sometimes made ahead and kept in stock**; frame builds are recorded in **two steps** (option A).
+
+### 15.1 Materials and parts lists
+
+| Item | Design |
+|---|---|
+| Material kind | `BOUGHT` (default) or `MADE` (in-house unit, e.g. BF-200 base frame). MADE items use a whole-number stock unit and have `build_days` (build time). |
+| Parts list (BOM) | Owned by a **machine model** or a **MADE material**. Lines: material + quantity per unit (valid for the material's stock unit). A model's list may contain BOUGHT and MADE items; a MADE item's list contains BOUGHT items only (two levels, no self-reference). |
+| Versions | `DRAFT` → release → `CURRENT`; previous current becomes `OLD`. One draft per owner at a time; a new draft starts as a copy of the current version. Each version has a change note, released by/at. |
+| Machines | Every machine is tied to its model's BOM version. New orders take the model's current version. Releasing a model version switches every **undispatched machine of an open order** (also those without a version yet). Dispatched/delivered machines keep theirs. |
+| Phasing out | On release, materials dropped from the list and not used by any other current list become `PHASING_OUT` (never suggested for buying). |
+
+### 15.2 Release preview (computed, nothing saved)
+
+Machines switching (not started / in progress) and staying; parts added or increased (with order-by dates from §15.4 run as if released); parts dropped (stock on hand, will be marked phasing out); per in-progress machine: parts issued but no longer needed (**return to store**) and parts newly needed (**fit**). For a MADE item: open builds keep their version; frames in stock remain usable (count shown).
+
+Rework is not stored separately: every machine page shows **needed vs issued** live — "still needed" and "issued but not needed (return)".
+
+### 15.3 Frame builds (two steps)
+
+| Step | Behaviour |
+|---|---|
+| Start build | `B-0001`: MADE item, quantity (whole), started/taken by (person), uses the item's current version. Issues all components × qty to the build at once; if anything is short, nothing is issued and every shortage is listed. |
+| Return leftovers | Back to stock from the build (≤ issued to that build). |
+| Finish | Finished quantity (≤ remaining) goes into stock (movement type `BUILT`); partial finishes allowed; build closes when all are finished. "Finish and issue to machine" also issues the frame(s) to a machine (taken by required). |
+| Cancel | Admin, reason required; leftovers should be returned first. |
+| Permissions | STORE and ADMIN. |
+
+### 15.4 Buying suggestions
+
+1. Demand per undispatched machine of an open order with a version: `BOM qty − net issued to that machine` per line; need date = `target_dispatch_date − model.standard_build_days`.
+2. MADE items, in need-date order: covered first by stock, then by open builds' unfinished quantity; uncovered units → **BUILD** row (start-by = earliest uncovered need date − build_days) and are exploded into component demand dated `need date − build_days` using the item's current version. Min stock of MADE items is topped up the same way.
+3. BOUGHT items: covered by stock (no purchase orders before Phase 4); `buy = uncovered + min_stock top-up`; order-by = earliest uncovered need date − lead time (material lead time, else preferred supplier's, else 0); **URGENT** when order-by ≤ today; no demand but below minimum → buy to minimum, order-by today. Shows purchase-unit equivalent rounded up ("= 3 length").
+4. Each row lists the machines behind it. PHASING_OUT/OBSOLETE items are never suggested; if still needed they are listed as warnings. Machines without a parts list are listed as warnings.
+5. Admin only; downloadable as Excel.
