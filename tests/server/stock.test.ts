@@ -163,6 +163,20 @@ describe("reversal, permissions, audit, history", () => {
     await expect(reverseMovement(admin, { movementId: rec.id, reason: "typo" })).rejects.toMatchObject({ code: "insufficient_stock" });
   });
 
+  it("an issue that was partly returned cannot be reversed until the return is reversed", async () => {
+    const { admin, store, ramesh, cable, m1 } = await setup();
+    await receiveStock(store, { materialId: cable.id, qty: "10", unit: "m" });
+    const iss = await issueStock(store, { materialId: cable.id, machineId: m1, personId: ramesh.id, qty: "5" });
+    const ret = await returnStock(store, { materialId: cable.id, machineId: m1, personId: ramesh.id, qty: "3" });
+    await expect(reverseMovement(admin, { movementId: iss.id, reason: "wrong machine" }))
+      .rejects.toMatchObject({ code: "reverse_return_first", message: expect.stringContaining("3 m") });
+    expect(await stock(cable.id)).toBe("8");
+    await reverseMovement(admin, { movementId: ret.id, reason: "return was a mistake" });
+    await reverseMovement(admin, { movementId: iss.id, reason: "wrong machine" });
+    expect(await stock(cable.id)).toBe("10");
+    expect(await issuedToMachine(m1)).toEqual([]);
+  });
+
   it("shop floor cannot move stock; every write is audited", async () => {
     const { store, cable } = await setup();
     await expect(receiveStock(await makeUser("SHOP_FLOOR"), { materialId: cable.id, qty: "1", unit: "m" })).rejects.toMatchObject({ status: 403 });

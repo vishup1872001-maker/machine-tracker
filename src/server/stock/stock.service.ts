@@ -152,6 +152,14 @@ export async function reverseMovement(actor: SessionUser | null, input: { moveme
   return withMaterialLock(original.materialId, async (tx, m) => {
     if (await tx.stockMovement.findUnique({ where: { reversalOfId: original.id } })) throw new ValidationError("already_reversed", "Already reversed");
     const qty = new Dec(original.qty).neg();
+    // Undoing an issue takes it back from the machine: only possible for what the machine still holds.
+    if (original.type === "ISSUE" && original.machineId) {
+      const held = await netIssued(tx, m.id, original.machineId);
+      if (held.lt(qty)) {
+        const returned = qty.minus(held);
+        throw new ValidationError("reverse_return_first", `${formatQty(returned.toString())} ${m.stockUnit} of this was already returned — reverse the return first`);
+      }
+    }
     const have = await onHand(m.id, tx);
     if (have.plus(qty).lt(0)) throw insufficient(have, m.stockUnit);
     return record(tx, user, {
