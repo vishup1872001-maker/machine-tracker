@@ -31,6 +31,10 @@ export const MaterialInput = z
       .transform((v) => (v === undefined || v === "" ? null : Number(v)))
       .pipe(z.number().int().min(0).max(365).nullable()),
     status: z.enum(["ACTIVE", "PHASING_OUT", "OBSOLETE"]).optional().default("ACTIVE"),
+    kind: z.enum(["BOUGHT", "MADE"]).optional().default("BOUGHT"),
+    buildDays: z.union([z.string(), z.number()]).optional()
+      .transform((v) => (v === undefined || v === "" ? null : Number(v)))
+      .pipe(z.number().int().min(0).max(365).nullable()),
     notes: opt(5000),
   })
   .superRefine((m, ctx) => {
@@ -41,6 +45,10 @@ export const MaterialInput = z
       }
     } else if (m.purchaseFactor) {
       ctx.addIssue({ code: "custom", path: ["purchaseFactor"], message: "Conversion given without a purchase unit" });
+    }
+    if (m.kind === "MADE") {
+      if (!UNITS[m.stockUnit as UnitCode]?.whole) ctx.addIssue({ code: "custom", path: ["stockUnit"], message: "An in-house unit is counted in whole numbers (pcs, set…)" });
+      if (m.buildDays === null) ctx.addIssue({ code: "custom", path: ["buildDays"], message: "Give the build time in days" });
     }
     if (!/^\d+(\.\d{1,3})?$/.test(m.minStock) || (UNITS[m.stockUnit as UnitCode]?.whole && !new Dec(m.minStock).isInteger())) {
       ctx.addIssue({ code: "custom", path: ["minStock"], message: "Minimum stock must be a non-negative amount in the stock unit" });
@@ -63,6 +71,7 @@ const toDb = (d: MaterialData) => ({
   partNo: d.partNo, name: d.name, category: d.category, stockUnit: d.stockUnit, purchaseUnit: d.purchaseUnit,
   purchaseFactor: d.purchaseFactor, binLocation: d.binLocation, minStock: d.minStock,
   preferredSupplierId: d.preferredSupplierId, leadTimeDays: d.leadTimeDays, status: d.status as MaterialStatus, notes: d.notes,
+  kind: d.kind, buildDays: d.kind === "MADE" ? d.buildDays : null,
 });
 
 export async function createMaterial(actor: SessionUser | null, input: MaterialInput) {
@@ -83,8 +92,12 @@ export async function updateMaterial(actor: SessionUser | null, id: string, inpu
   return prisma.$transaction(async (tx) => {
     const before = await tx.material.findUnique({ where: { id } });
     if (!before) throw new NotFoundError();
-    if (before.stockUnit !== data.stockUnit && (await tx.stockMovement.count({ where: { materialId: id } })) > 0) {
+    const used = (await tx.stockMovement.count({ where: { materialId: id } })) > 0;
+    if (before.stockUnit !== data.stockUnit && used) {
       throw new ValidationError("unit_locked", "The stock unit can't change once stock has moved");
+    }
+    if (before.kind !== data.kind && (used || (await tx.bomLine.count({ where: { materialId: id } })) > 0 || (await tx.bomVersion.count({ where: { materialId: id } })) > 0)) {
+      throw new ValidationError("kind_locked", "Bought / made in-house can't change once the item is used");
     }
     const m = await tx.material.update({ where: { id }, data: toDb(data) });
     await audit(tx, { userId: admin.id, action: "update", entity: "material", entityId: id, before, after: m });
@@ -95,6 +108,7 @@ export async function updateMaterial(actor: SessionUser | null, id: string, inpu
 export type MaterialRow = {
   id: string; partNo: string; name: string; category: string | null; stockUnit: string; purchaseUnit: string | null;
   purchaseFactor: string | null; binLocation: string | null; minStock: string; onHand: string; low: boolean; status: MaterialStatus;
+  kind: "BOUGHT" | "MADE"; buildDays: number | null;
 };
 
 type Raw = Prisma.MaterialGetPayload<object>;
@@ -104,6 +118,7 @@ function toRow(m: Raw, onHand: Prisma.Decimal): MaterialRow {
     id: m.id, partNo: m.partNo, name: m.name, category: m.category, stockUnit: m.stockUnit, purchaseUnit: m.purchaseUnit,
     purchaseFactor: m.purchaseFactor?.toString() ?? null, binLocation: m.binLocation, minStock: min.toString(),
     onHand: onHand.toString(), low: m.status === "ACTIVE" && min.gt(0) && onHand.lt(min), status: m.status,
+    kind: m.kind, buildDays: m.buildDays,
   };
 }
 

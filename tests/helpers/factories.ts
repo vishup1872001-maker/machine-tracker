@@ -70,3 +70,7 @@ export async function makeMaterial(over: Partial<{ partNo: string; name: string;
     },
   });
 }
+
+export async function makeMadeItem(partNo = "BF-200", buildDays = 3) {
+  return prisma.material.create({ data: { partNo, name: `Base frame ${partNo}`, stockUnit: "pcs", kind: "MADE", buildDays } });
+}

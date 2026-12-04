@@ -83,4 +83,21 @@ describe("materials", () => {
     await expect(createMaterial(floor, cable)).rejects.toMatchObject({ status: 403 });
     expect(await listMaterials(floor, {})).toEqual([]);
   });
+
+  it("MADE items: need a whole-number unit and build days; BOUGHT ignores build days", async () => {
+    const admin = await makeUser("ADMIN");
+    await expect(createMaterial(admin, { partNo: "BF-1", name: "Frame", stockUnit: "m", kind: "MADE", buildDays: "3" })).rejects.toThrow();
+    await expect(createMaterial(admin, { partNo: "BF-2", name: "Frame", stockUnit: "pcs", kind: "MADE" })).rejects.toThrow();
+    const made = await createMaterial(admin, { partNo: "BF-3", name: "Frame", stockUnit: "pcs", kind: "MADE", buildDays: "3" });
+    expect(made).toMatchObject({ kind: "MADE", buildDays: 3 });
+    const bought = await createMaterial(admin, { partNo: "BRG-X", name: "Bearing", stockUnit: "pcs", buildDays: "9" });
+    expect(bought).toMatchObject({ kind: "BOUGHT", buildDays: null });
+  });
+
+  it("kind can't change once stock has moved (kind_locked)", async () => {
+    const admin = await makeUser("ADMIN");
+    const m = await createMaterial(admin, { partNo: "BF-4", name: "Frame", stockUnit: "pcs", kind: "MADE", buildDays: "3" });
+    await receive(m.id, "1", admin.id);
+    await expect(updateMaterial(admin, m.id, { partNo: "BF-4", name: "Frame", stockUnit: "pcs", kind: "BOUGHT" })).rejects.toMatchObject({ code: "kind_locked" });
+  });
 });

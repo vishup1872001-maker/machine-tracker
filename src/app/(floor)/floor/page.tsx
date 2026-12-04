@@ -8,6 +8,7 @@ export default async function FloorHome() {
   const user = await pageUser("ADMIN", "STORE", "SHOP_FLOOR");
   const t = await getTranslations("floor");
   const ts = await getTranslations("stock");
+  const tb = await getTranslations("builds");
   const machines = await listFloorMachines(user);
   const groups = new Map<string, typeof machines>();
   for (const m of machines) groups.set(m.stageName, [...(groups.get(m.stageName) ?? []), m]);
@@ -15,9 +16,10 @@ export default async function FloorHome() {
     <div className="space-y-4">
       <Link href="/floor/scan" className="btn-primary w-full min-h-14 text-lg">📷 {t("scan")}</Link>
       {(user.role === "STORE" || user.role === "ADMIN") && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <Link href="/floor/stock" className="btn min-h-12">📦 {ts("title")}</Link>
           <Link href="/floor/stock?low=1" className="btn min-h-12">⚠ {ts("lowStock")}</Link>
+          <Link href="/floor/builds" className="btn min-h-12">🔧 {tb("open")}</Link>
         </div>
       )}
       <h1 className="text-lg font-semibold">{t("title")}</h1>

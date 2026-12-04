@@ -99,6 +99,9 @@ export async function createOrder(actor: SessionUser | null, input: OrderInput):
       const model = await tx.machineModel.findUnique({ where: { id: line.modelId } });
       if (!model) throw new ValidationError("model_not_found");
       if (!model.active) throw new ValidationError("model_inactive", `Model ${model.code} is inactive`);
+      // Holds off a release of this model until this order is saved, so the release switches these machines too.
+      await tx.$queryRaw`SELECT id FROM "machine_models" WHERE id = ${model.id} FOR SHARE`;
+      const bomVersion = await tx.bomVersion.findFirst({ where: { modelId: model.id, status: "CURRENT" }, select: { id: true } });
       for (let i = 0; i < line.qty; i++) {
         const machine = await tx.machine.create({
           data: {
@@ -107,6 +110,7 @@ export async function createOrder(actor: SessionUser | null, input: OrderInput):
             modelId: model.id,
             currentStageId: firstStage.id,
             targetDispatchDate: data.promisedDeliveryDate,
+            bomVersionId: bomVersion?.id ?? null,
           },
         });
         await tx.stageEvent.create({ data: { machineId: machine.id, fromStageId: null, toStageId: firstStage.id, userId: admin.id } });

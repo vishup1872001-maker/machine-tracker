@@ -4,6 +4,8 @@ import { prisma } from "../../src/server/db";
 import { hashSecret } from "../../src/server/auth/password";
 import { createOrder } from "../../src/server/orders/orders.service";
 import { receiveStock } from "../../src/server/stock/stock.service";
+import { createDraft, setLine } from "../../src/server/bom/bom.service";
+import { releaseVersion } from "../../src/server/bom/release.service";
 import { resetDb } from "../helpers/db";
 import { DEFAULT_STAGES } from "../../prisma/seed";
 
@@ -31,7 +33,14 @@ async function main() {
   const sitaUser = { id: sita.id, name: sita.name, role: "STORE" as const };
   await receiveStock(sitaUser, { materialId: cable.id, qty: "3", unit: "roll" });
   await receiveStock(sitaUser, { materialId: brg.id, qty: "4", unit: "pcs" });
-  writeFileSync("tests/e2e/.state.json", JSON.stringify({ orderId: order.id, machines: order.machines.map((m) => ({ id: m.id, serialNo: m.serialNo })), cableId: cable.id, bearingId: brg.id }));
+  // Phase 3: steel channel and an in-house base frame with its own released parts list (the model's list is made in the test)
+  const channel = await prisma.material.create({ data: { partNo: "CH-100", name: "MS channel 100x50", category: "Steel", stockUnit: "m", purchaseUnit: "length", purchaseFactor: "6", binLocation: "S1" } });
+  const frame = await prisma.material.create({ data: { partNo: "BF-200", name: "Base frame BF-200", stockUnit: "pcs", kind: "MADE", buildDays: 3, binLocation: "F1" } });
+  const adminUser = { id: admin.id, name: admin.name, role: "ADMIN" as const };
+  const fv = await createDraft(adminUser, { materialId: frame.id }, "First frame design");
+  await setLine(adminUser, fv.id, { materialId: channel.id, qty: "14" });
+  await releaseVersion(adminUser, fv.id);
+  writeFileSync("tests/e2e/.state.json", JSON.stringify({ orderId: order.id, machines: order.machines.map((m) => ({ id: m.id, serialNo: m.serialNo })), cableId: cable.id, bearingId: brg.id, channelId: channel.id, frameId: frame.id }));
 }
 
 main().finally(() => prisma.$disconnect());

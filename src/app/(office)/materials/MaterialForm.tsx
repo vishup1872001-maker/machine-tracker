@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { FormError, INIT } from "@/components/FormMessages";
 import { saveMaterialAction } from "./actions";
 
-type M = { id: string; partNo: string; name: string; category: string | null; stockUnit: string; purchaseUnit: string | null; purchaseFactor: string | null; binLocation: string | null; minStock: string; preferredSupplierId: string | null; leadTimeDays: number | null; status: string; notes: string | null };
+type M = { id: string; partNo: string; name: string; category: string | null; stockUnit: string; purchaseUnit: string | null; purchaseFactor: string | null; binLocation: string | null; minStock: string; preferredSupplierId: string | null; leadTimeDays: number | null; status: string; notes: string | null; kind: string; buildDays: number | null };
 type UnitOpt = { code: string; whole: boolean };
 
 export function MaterialForm({ material, units, suppliers, categories }: { material?: M; units: UnitOpt[]; suppliers: { id: string; name: string }[]; categories: string[] }) {
@@ -16,6 +16,7 @@ export function MaterialForm({ material, units, suppliers, categories }: { mater
   const [stockUnit, setStockUnit] = useState(material?.stockUnit ?? "pcs");
   const [purchaseUnit, setPurchaseUnit] = useState(material?.purchaseUnit ?? "");
   const [factor, setFactor] = useState(material?.purchaseFactor ?? "");
+  const [kind, setKind] = useState(material?.kind ?? "BOUGHT");
   const whole = units.find((u) => u.code === stockUnit)?.whole;
   const showWholeHint = whole && purchaseUnit && factor && !/^\d+$/.test(factor);
   return (
@@ -30,6 +31,14 @@ export function MaterialForm({ material, units, suppliers, categories }: { mater
         <select name="status" defaultValue={material?.status ?? "ACTIVE"} className="input">
           {(["ACTIVE", "PHASING_OUT", "OBSOLETE"] as const).map((s) => <option key={s} value={s}>{t(`statuses.${s}`)}</option>)}
         </select></label>
+      <label><span className="text-sm">{t("kind")}</span>
+        <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)} className="input">
+          <option value="BOUGHT">{t("kinds.BOUGHT")}</option><option value="MADE">{t("kinds.MADE")}</option>
+        </select></label>
+      {kind === "MADE"
+        ? <label><span className="text-sm">{t("buildDays")} *</span><input name="buildDays" type="number" min={0} max={365} required defaultValue={material?.buildDays ?? ""} className="input" /></label>
+        : <span />}
+      <span />
       <label><span className="text-sm">{t("stockUnit")} *</span>
         <select name="stockUnit" value={stockUnit} onChange={(e) => setStockUnit(e.target.value)} className="input">
           {units.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}

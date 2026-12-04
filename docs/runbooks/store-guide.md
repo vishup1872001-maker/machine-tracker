@@ -44,6 +44,17 @@ The app will not issue more than is in stock — it tells you how much there is.
 
 **Scrap** → quantity and reason (required), who reported it (optional) → **Scrap**.
 
+## Build in-house units (e.g. base frames)
+
+In-house units like **BF-200 Base frame** are built in two steps so the stock is always right:
+
+1. **Start:** open the frame (scan its bin or **Stock** → BF-200) → **Start build** → how many, and who builds it → **Start build**.
+   All the steel, plates and bolts for that many frames leave the store at once. If anything is short, nothing is taken and the phone lists exactly what is missing (e.g. `CH-100: need 28 m, have 10 m`).
+2. **Finish:** open the build (**🔧 Open builds** on the home screen) → **Finish** → how many are done.
+   They go into stock. To fit one straight onto a machine, pick the machine and who took it — it's issued in the same step.
+
+Leftover material goes back with **Return leftover** on the build page. A build can't be "reversed" — return leftovers, or ask the owner to cancel it.
+
 ## Mistakes
 
 You cannot edit or delete an entry. Tell the owner — they can **Reverse** it from the office with a reason; both entries stay in the history.

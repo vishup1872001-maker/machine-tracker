@@ -13,6 +13,8 @@ export default async function OfficeLayout({ children }: { children: React.React
     ["/models", t("nav.models")],
     ["/materials", t("nav.materials")],
     ["/suppliers", t("nav.suppliers")],
+    ["/planning", t("nav.buying")],
+    ["/builds", t("nav.builds")],
     ["/settings/users", t("nav.settings")],
   ] as const;
   return (

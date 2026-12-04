@@ -27,3 +27,8 @@ export async function nextSerialNo(tx: Prisma.TransactionClient, modelCode: stri
   if (!prefix) throw new Error(`Model code "${modelCode}" has no letters or digits`);
   return `${prefix}-${pad4(await take(tx, `serial:${prefix}`, 0))}`;
 }
+
+/** `B-0001`; one sequence for frame builds, never resets. */
+export async function nextBuildNo(tx: Prisma.TransactionClient): Promise<string> {
+  return `B-${pad4(await take(tx, "build", 0))}`;
+}
